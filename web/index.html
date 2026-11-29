@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ÇORAK · Malatya kuraklık haritası</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>
+  :root { --ink:#1d1d1b; --muted:#6b6b66; --line:#dcdcd6; --bg:#fbfbf8; }
+  html,body { margin:0; height:100%; font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); }
+  #map { position:absolute; inset:0 340px 0 0; }
+  #panel { position:absolute; top:0; right:0; bottom:0; width:340px; box-sizing:border-box; padding:18px 18px 12px;
+           background:var(--bg); border-left:1px solid var(--line); overflow-y:auto; }
+  h1 { font-size:17px; margin:0 0 2px; letter-spacing:.01em; }
+  .sub { color:var(--muted); margin:0 0 14px; font-size:12.5px; }
+  fieldset { border:0; border-top:1px solid var(--line); margin:0; padding:10px 0 12px; }
+  legend { font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); padding:0 0 4px; }
+  label { display:block; margin:3px 0; cursor:pointer; }
+  input[type=range] { width:100%; }
+  .when { font-variant-numeric:tabular-nums; font-weight:600; font-size:15px; }
+  .key { display:flex; flex-direction:column; gap:3px; margin-top:2px; }
+  .key div { display:flex; align-items:center; gap:8px; }
+  .dot { width:11px; height:11px; border-radius:50%; flex:none; }
+  .rng { color:var(--muted); font-size:12px; margin-left:auto; font-variant-numeric:tabular-nums; }
+  .note { font-size:12px; color:var(--muted); margin:6px 0 0; }
+  #chart { margin-top:4px; }
+  #chart svg { display:block; }
+  .cellhead { font-weight:600; }
+  .row { display:flex; gap:10px; align-items:center; }
+  .row label { display:inline; }
+  @media (max-width: 760px) { #map { inset:0 0 45% 0; } #panel { top:55%; width:100%; border-left:0; border-top:1px solid var(--line);} }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<aside id="panel">
+  <h1>ÇORAK · Malatya kuraklık haritası</h1>
+  <p class="sub">Landsat VHI (30 m ürünlerden 90 m önizleme) ve SPEI‑3 kuraklık sınıfları, 2014–2026 büyüme mevsimi.</p>
+
+  <fieldset>
+    <legend>Katman</legend>
+    <label><input type="radio" name="var" value="vhi" checked> VHI (uydu bitki sağlığı)</label>
+    <label><input type="radio" name="var" value="spei"> SPEI‑3 (iklim etiketi)</label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Zaman</legend>
+    <div class="row">
+      <label><input type="radio" name="scale" value="season" checked> Mevsim (Nis–Eki)</label>
+      <label><input type="radio" name="scale" value="month"> Ay</label>
+    </div>
+    <input id="slider" type="range" min="0" max="0" value="0" step="1">
+    <div class="when" id="when"></div>
+    <label class="note"><input type="checkbox" id="opac" checked> Yarı saydam</label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Lejant</legend>
+    <div class="key" id="key"></div>
+    <p class="note" id="keynote"></p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Hücre zaman serisi</legend>
+    <div id="cellinfo" class="note">Haritada bir iklim hücresine (0,05°, ~5 km) tıklayın.</div>
+    <div id="chart"></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Notlar</legend>
+    <p class="note">VHI ile SPEI‑3 yıllar arasında uyumlu (mevsim ortalamaları r = 0,86), ama aynı ay içinde hücreler arası sıralamada uyumsuz (r ≈ 0,01). Hücre grafiği bunu gösterir.</p>
+    <p class="note">2025 Nisan–Mayıs: 10–12 Nisan zirai donu; zarar gören meyve ağaçları VHI’da kuraklık gibi görünür.</p>
+    <p class="note">2026 yağışlı bir yıl; CHIRPS Eylül 2026’da bittiği için Ekim 2026 SPEI‑3 yok.</p>
+  </fieldset>
+</aside>
+
+<script>
+const D = "data/";
+let L, series, map, curId = null, selCell = null;
+const state = { v: "vhi", scale: "season", i: 0 };
+const AYLAR = ["", "Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
+
+function list() {
+  const k = (state.v === "vhi" ? "vhi_" : "spei_") + state.scale;
+  return L.layers[k];
+}
+function label(d) { return d.month ? `${AYLAR[d.month]} ${d.year}` : `${d.year} mevsimi`; }
+
+function legend() {
+  const rngV = ["< 20", "20–30", "30–40", "≥ 40"], rngS = ["< −1,5", "−1,5 … −1", "−1 … −0,5", "≥ −0,5"];
+  const r = state.v === "vhi" ? rngV : rngS;
+  document.getElementById("key").innerHTML = L.names.map((n, i) =>
+    `<div><span class="dot" style="background:${L.colors[i]}"></span>${n}<span class="rng">${r[i]}</span></div>`).join("");
+  document.getElementById("keynote").textContent = state.v === "vhi"
+    ? "Kogan eşikleri 40/30/20. Su, yerleşim ve çıplak kaya maskeli."
+    : "SPEI‑3, CHIRPS yağışı + ERA5‑Land PET, referans 1991–2020.";
+}
+
+function show() {
+  const ls = list();
+  const sl = document.getElementById("slider");
+  sl.max = ls.length - 1;
+  if (state.i > ls.length - 1) state.i = ls.length - 1;
+  sl.value = state.i;
+  const d = ls[state.i];
+  document.getElementById("when").textContent = label(d);
+  const src = map.getSource("ov");
+  if (src && src.url !== D + d.id + ".png") src.updateImage({ url: D + d.id + ".png", coordinates: L.corners });
+  legend();
+  drawChart();
+}
+
+function findIndex(ls, d) {
+  // keep the same year (and month if possible) when the list changes
+  let j = ls.findIndex(e => e.year === d.year && (e.month || 0) === (d.month || 0));
+  if (j < 0) j = ls.findIndex(e => e.year === d.year);
+  return j < 0 ? 0 : j;
+}
+
+function drawChart() {
+  const el = document.getElementById("chart");
+  if (!selCell) { el.innerHTML = ""; return; }
+  const s = series.cells[selCell.id];
+  const m = series.months, n = m.length;
+  const W = 300, H = 170, pl = 30, pr = 30, pt = 8, pb = 22;
+  const x = i => pl + (W - pl - pr) * i / (n - 1);
+  const yV = v => pt + (H - pt - pb) * (1 - v / 100);
+  const yS = v => pt + (H - pt - pb) * (1 - (v + 3) / 6);
+  const path = (arr, f) => { let d = "", pen = false;
+    arr.forEach((v, i) => { if (v == null) { pen = false; return; } const vv = f === yS ? Math.max(-3, Math.min(3, v)) : v;
+      d += (pen ? "L" : "M") + x(i).toFixed(1) + "," + f(vv).toFixed(1); pen = true; });
+    return d; };
+  let g = "";
+  // year bands and ticks
+  const years = [...new Set(m.map(t => +t.slice(0, 4)))];
+  years.forEach((y, k) => {
+    const i0 = m.findIndex(t => +t.slice(0, 4) === y), i1 = m.length - 1 - [...m].reverse().findIndex(t => +t.slice(0, 4) === y);
+    if (k % 2 === 0) g += `<rect x="${x(i0) - 2}" y="${pt}" width="${x(i1) - x(i0) + 4}" height="${H - pt - pb}" fill="#efefe9"/>`;
+    if (k % 2 === 0) g += `<text x="${(x(i0) + x(i1)) / 2}" y="${H - 6}" font-size="9" text-anchor="middle" fill="#6b6b66">${String(y).slice(2)}</text>`;
+  });
+  // current time marker
+  const d = list()[state.i];
+  const cur = m.map((t, i) => [t, i]).filter(([t]) => +t.slice(0, 4) === d.year && (!d.month || +t.slice(5) === d.month)).map(([, i]) => i);
+  if (cur.length) g += `<rect x="${x(cur[0]) - 2}" y="${pt}" width="${x(cur[cur.length - 1]) - x(cur[0]) + 4}" height="${H - pt - pb}" fill="#1d1d1b" opacity=".08"/>`;
+  g += `<line x1="${pl}" x2="${W - pr}" y1="${yV(40)}" y2="${yV(40)}" stroke="#2f6f9f" stroke-dasharray="2 3" stroke-width=".8"/>`;
+  g += `<line x1="${pl}" x2="${W - pr}" y1="${yS(-0.5)}" y2="${yS(-0.5)}" stroke="#b5532a" stroke-dasharray="2 3" stroke-width=".8"/>`;
+  g += `<path d="${path(s.vhi, yV)}" fill="none" stroke="#2f6f9f" stroke-width="1.4"/>`;
+  g += `<path d="${path(s.spei3, yS)}" fill="none" stroke="#b5532a" stroke-width="1.4"/>`;
+  [0, 50, 100].forEach(v => g += `<text x="${pl - 4}" y="${yV(v) + 3}" font-size="9" text-anchor="end" fill="#2f6f9f">${v}</text>`);
+  [-3, 0, 3].forEach(v => g += `<text x="${W - pr + 4}" y="${yS(v) + 3}" font-size="9" fill="#b5532a">${v}</text>`);
+  el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg>
+    <div class="note"><span style="color:#2f6f9f">━ VHI</span> (sol eksen, kesik çizgi 40) &nbsp; <span style="color:#b5532a">━ SPEI‑3</span> (sağ eksen, kesik çizgi −0,5)</div>`;
+}
+
+Promise.all([fetch(D + "layers.json").then(r => r.json()), fetch(D + "series.json").then(r => r.json())]).then(([l, s]) => {
+  L = l; series = s;
+  state.i = list().length - 1;
+  map = new maplibregl.Map({
+    container: "map",
+    style: "https://tiles.openfreemap.org/styles/positron",
+    bounds: [[L.corners[0][0], L.corners[2][1]], [L.corners[1][0], L.corners[0][1]]],
+    fitBoundsOptions: { padding: 20 }
+  });
+  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-left");
+  map.addControl(new maplibregl.ScaleControl({ unit: "metric" }));
+  map.on("load", () => {
+    const d = list()[state.i];
+    map.addSource("ov", { type: "image", url: D + d.id + ".png", coordinates: L.corners });
+    const firstSym = map.getStyle().layers.find(l => l.type === "symbol");
+    map.addLayer({ id: "ov", type: "raster", source: "ov", paint: { "raster-opacity": 0.85, "raster-resampling": "nearest", "raster-fade-duration": 0 } }, firstSym && firstSym.id);
+    map.addSource("prov", { type: "geojson", data: D + "province.geojson" });
+    map.addLayer({ id: "prov", type: "line", source: "prov", paint: { "line-color": "#1d1d1b", "line-width": 1.2 } });
+    map.addSource("cells", { type: "geojson", data: D + "cells.geojson", promoteId: "cell_id" });
+    map.addLayer({ id: "cells-fill", type: "fill", source: "cells", paint: { "fill-opacity": 0 } });
+    map.addLayer({ id: "cells-line", type: "line", source: "cells", minzoom: 9, paint: { "line-color": "#1d1d1b", "line-width": 0.3, "line-opacity": 0.35 } });
+    map.addLayer({ id: "cells-sel", type: "line", source: "cells", paint: { "line-color": "#1d1d1b", "line-width": 2 }, filter: ["==", ["get", "cell_id"], -1] });
+    map.on("click", "cells-fill", e => {
+      const p = e.features[0].properties;
+      selCell = { id: String(p.cell_id) };
+      map.setFilter("cells-sel", ["==", ["get", "cell_id"], p.cell_id]);
+      document.getElementById("cellinfo").innerHTML =
+        `<span class="cellhead">Hücre ${p.cell_id}</span> · rakım ${Math.round(p.elev)} m · il içinde %${Math.round(p.frac_in * 100)}`;
+      drawChart();
+    });
+    map.on("mouseenter", "cells-fill", () => map.getCanvas().style.cursor = "pointer");
+    map.on("mouseleave", "cells-fill", () => map.getCanvas().style.cursor = "");
+    show();
+  });
+  document.querySelectorAll("input[name=var],input[name=scale]").forEach(r => r.addEventListener("change", e => {
+    const before = list()[state.i];
+    state[e.target.name === "var" ? "v" : "scale"] = e.target.value;
+    state.i = findIndex(list(), before);
+    show();
+  }));
+  document.getElementById("slider").addEventListener("input", e => { state.i = +e.target.value; show(); });
+  document.getElementById("opac").addEventListener("change", e => map.setPaintProperty("ov", "raster-opacity", e.target.checked ? 0.85 : 1));
+});
+</script>
+</body>
+</html>

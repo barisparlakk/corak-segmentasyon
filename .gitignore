@@ -15,3 +15,6 @@ outputs/figures/maps/*.png
 outputs/figures/maps/*.jpg
 data/ref/
 outputs/maps/
+
+# web map data is rebuilt by web/build_tiles.py from outputs/maps
+web/data/
