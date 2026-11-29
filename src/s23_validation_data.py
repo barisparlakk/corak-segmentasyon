@@ -5,10 +5,11 @@ Declared in docs/spec.md, section "Phase 2" and its addendum (29 Nov 2026).
 1. District polygons: geoBoundaries TUR ADM2 (gbOpen, ODbL), downloaded once into data/validation/raw/.
    Districts are chosen by overlap with the province AOI (>= 50% of the district inside), not by
    name, because one name (Kale) also exists elsewhere. Names are mapped to TÜİK's district names.
-2. Yields: TÜİK MEDAS kn=92, Bitkisel Üretim İstatistikleri, district level, exported as CSV on
-   29 Nov 2026 (data/validation/raw/tuik_medas_kn92_*.csv). Wheat = durum + other wheat, summed
-   (area, production), yield = production / harvested area. Barley = "Arpa (Diğer)"; MEDAS has no
-   malting-barley rows for Malatya.
+2. Yields: TÜİK MEDAS kn=92, Bitkisel Üretim İstatistikleri, district level, exported as CSV
+   (data/validation/raw/, kept local): totals on 29 Nov 2026, the Kuru/Sulu (dry/irrigated) table and
+   apricot on 30 Nov 2026. Wheat = durum + other wheat, summed (area, production), yield = production /
+   harvested area. Barley = "Arpa (Diğer)"; MEDAS has no malting-barley rows for Malatya.
+   Apricot yield = production / fruit-bearing trees (kg per tree).
 3. Satellite and climate predictors per district-year from the sample points (features.csv.gz):
    - rainfed cropland points (WorldCover 40, not irrigated_proxy): April-June (primary) and
      April-October (secondary)
@@ -18,7 +19,8 @@ Declared in docs/spec.md, section "Phase 2" and its addendum (29 Nov 2026).
    point window means; a district-year needs >= 20 such points (spec). SPEI-3 is the mean over
    the same points' cells and months, so cells are weighted by cropland.
 
-Output: data/validation/districts.geojson, yields_district.csv, district_predictors.csv
+Output: data/validation/districts.geojson, district_predictors.csv, and (local only, TÜİK-derived)
+        yields_district.csv, yields_apricot_district.csv
 """
 import json
 import urllib.request
@@ -55,35 +57,70 @@ dist.to_crs(4326)[["district", "shapeID", "share_in", "area_km2", "geometry"]].t
     VAL / "districts.geojson", driver="GeoJSON")
 print(dist[["district", "share_in", "area_km2"]].sort_values("district").to_string(index=False))
 
-# ---- 2. yields from the MEDAS export (pipe-separated, block layout with blank carried-forward labels)
-src = sorted(RAW.glob("tuik_medas_kn92_*.csv"))[-1]
-rows = [r.rstrip("\n").split("|") for r in open(src, encoding="utf-8")]
-cols = [c.split("(")[1].split(")")[0] for c in rows[1][3:16]]
-recs, ind = [], None
-for r in rows[4:]:
-    if len(r) < 16 or not r[2].strip():
-        continue
-    ind = r[1].strip() or ind
-    for d, v in zip(cols, r[3:16]):
-        recs.append({"indicator": ind, "year": int(r[2]), "district": d, "value": float(v) if v else np.nan})
-y = pd.DataFrame(recs)
-y["measure"] = y.indicator.str.extract(r"^(Hasat Edilen Alan|Verim|Üretim Miktarı)")[0].map(
-    {"Hasat Edilen Alan": "area_da", "Verim": "yield_kgda", "Üretim Miktarı": "prod_t"})
-y["crop"] = y.indicator.str.extract(r"\((Durum Buğdayı|Buğday, Durum Buğdayı Hariç|Arpa \(Diğer\))")[0].map(
-    {"Durum Buğdayı": "durum", "Buğday, Durum Buğdayı Hariç": "bread_wheat", "Arpa (Diğer)": "barley"})
-assert y.measure.notna().all() and y.crop.notna().all()
-w = y.pivot_table(index=["district", "year", "crop"], columns="measure", values="value").reset_index()
-wheat = w[w["crop"].isin(["durum", "bread_wheat"])].groupby(["district", "year"])[["area_da", "prod_t"]].sum(
-    min_count=1).reset_index().assign(crop="wheat")
+# ---- 2. yields from the MEDAS exports (pipe-separated, block layout with blank carried-forward labels)
+FILES = {"total": RAW / "tuik_medas_kn92_malatya_ilce_bugday_arpa_2014_2025.csv",        # 29 Nov
+         "kurusulu": RAW / "tuik_medas_kn92_malatya_ilce_kurusulu_bugday_arpa_2014_2025.csv",  # 30 Nov
+         "apricot": RAW / "tuik_medas_kn92_malatya_ilce_kayisi_2014_2025.csv"}          # 30 Nov
+MEASURES = {"Ekilen Alan": "sown_da", "Hasat Edilen Alan": "area_da", "Verim": "yield_kgda",
+            "Üretim Miktarı": "prod_t", "Meyve Veren Yaşta Ağaç Sayısı": "bearing_trees",
+            "Meyve Vermeyen Yaşta Ağaç Sayısı": "young_trees", "Toplu Meyveliklerin Alanı": "orchard_da"}
+CROPS = {"Durum Buğdayı": "durum", "Buğday, Durum Buğdayı Hariç": "bread_wheat", "Arpa (Diğer)": "barley",
+         "Kayısı": "apricot"}
+
+
+def read_medas(path):
+    rows = [r.rstrip("\n").split("|") for r in open(path, encoding="utf-8")]
+    cols = [c.split("(")[1].split(")")[0] for c in rows[1][3:16]]
+    recs, ind = [], None
+    for r in rows[4:]:
+        if len(r) < 16 or not r[2].strip():
+            continue
+        ind = r[1].strip() or ind
+        for d, v in zip(cols, r[3:16]):
+            recs.append({"indicator": ind, "year": int(r[2]), "district": d, "value": float(v) if v else np.nan})
+    y = pd.DataFrame(recs)
+    y["measure"] = y.indicator.str.extract("^(" + "|".join(MEASURES) + ") ve")[0].map(MEASURES)
+    y["crop"] = y.indicator.str.extract(r"\((" + "|".join(map(lambda k: k.replace("(", r"\(").replace(")", r"\)"),
+                                                               CROPS)) + r")\)")[0].map(CROPS)
+    y["water"] = y.indicator.str.extract(r" ve (Kuru|Sulu) ve ")[0].map({"Kuru": "dry", "Sulu": "irrigated"})
+    assert y.measure.notna().all() and y.crop.notna().all(), y[y.measure.isna() | y.crop.isna()].indicator.unique()
+    return y
+
+
+y = pd.concat([read_medas(FILES["total"]).assign(water="total"), read_medas(FILES["kurusulu"])], ignore_index=True)
 assert set(y.district) == set(dist.district), (set(y.district) ^ set(dist.district))
-out = pd.concat([w[["district", "year", "crop", "area_da", "prod_t"]], wheat], ignore_index=True)
-out["yield_kgda"] = out.prod_t * 1000 / out.area_da
-# check: TÜİK's own yield column against production / area for the published products
+w = y.pivot_table(index=["water", "district", "year", "crop"], columns="measure", values="value").reset_index()
+
+# check 1: TÜİK's own yield column against production / area
 chk = w.dropna(subset=["yield_kgda", "area_da", "prod_t"])
+chk = chk[chk.area_da > 0]
 dev = (chk.prod_t * 1000 / chk.area_da - chk.yield_kgda).abs()
-print(f"\nyield check: |prod/area - TÜİK yield| median {dev.median():.1f}, max {dev.max():.1f} kg/da, n={len(chk)}")
-out.sort_values(["crop", "district", "year"]).to_csv(VAL / "yields_district.csv", index=False)
-print(out.groupby("crop").agg(n=("yield_kgda", "count"), mean_yield=("yield_kgda", "mean")).round(0))
+print(f"\nyield check: |prod/area - TÜİK yield| median {dev.median():.1f}, 99th pct {dev.quantile(.99):.1f}, "
+      f"max {dev.max():.1f} kg/da, n={len(chk)}")
+# check 2: dry + irrigated (blank = 0) against the 29 Nov totals, per district, year and crop
+ks = w[w.water != "total"].groupby(["district", "year", "crop"])[["area_da", "prod_t"]].sum(min_count=1)
+tot = w[w.water == "total"].set_index(["district", "year", "crop"])[["area_da", "prod_t"]]
+both = tot.join(ks, rsuffix="_ks", how="outer")
+for m in ["area_da", "prod_t"]:
+    diff = (both[m].fillna(0) - both[m + "_ks"].fillna(0)).abs()
+    print(f"dry + irrigated vs total, {m}: {int((diff > 0.5).sum())} of {len(both)} district-year-crops differ, "
+          f"max {diff.max():.0f}")
+
+# wheat = durum + other wheat, per water regime; yield = summed production / summed harvested area
+wheat = w[w.crop.isin(["durum", "bread_wheat"])].groupby(["water", "district", "year"])[
+    ["sown_da", "area_da", "prod_t"]].sum(min_count=1).reset_index().assign(crop="wheat")
+out = pd.concat([w[["water", "district", "year", "crop", "sown_da", "area_da", "prod_t"]], wheat], ignore_index=True)
+out["yield_kgda"] = out.prod_t * 1000 / out.area_da.where(out.area_da > 0)
+out = out.sort_values(["water", "crop", "district", "year"])
+out.to_csv(VAL / "yields_district.csv", index=False)
+print(out.groupby(["water", "crop"]).agg(n=("yield_kgda", "count"), mean_yield=("yield_kgda", "mean")).round(0))
+
+# apricot: kg per bearing tree; check TÜİK's yield against production / bearing trees
+a = read_medas(FILES["apricot"]).pivot_table(index=["district", "year"], columns="measure", values="value").reset_index()
+a["yield_kg_tree"] = a.prod_t * 1000 / a.bearing_trees.where(a.bearing_trees > 0)
+dev = (a.yield_kg_tree - a.yield_kgda).abs()  # MEDAS labels it Verim, unit kg per bearing tree
+print(f"apricot check: |prod/trees - TÜİK yield| median {dev.median():.2f}, max {dev.max():.2f} kg/tree, n={dev.count()}")
+a.rename(columns={"yield_kgda": "yield_kg_tree_tuik"}).to_csv(VAL / "yields_apricot_district.csv", index=False)
 
 # ---- 3. district predictors from the sample points
 pts = pd.read_csv(DATA / "points" / "points_flags.csv")

@@ -577,8 +577,8 @@ Added after a review of the declarations above. No outcome data existed when it 
   - **Malting barley:** MEDAS has no rows for Malatya.
   - **Wheat** = durum + other wheat; yield = summed production / summed area.
   - **Check:** TÜİK's published yield equals production / area within 0.5 kg/da, over 466 rows.
-- **Dry versus irrigated:** the "(Kuru / Sulu)" table group has a Kuru/Sulu breakdown for the same crops. Its district-level export is **still to do before V1 runs**. Per the declaration, V1's primary result uses dry yields if that export has them.
-- **Apricot yields** (Meyveler table) are still to export.
+- **Dry versus irrigated:** the "(Kuru / Sulu)" table group has a Kuru/Sulu breakdown for the same crops. Exported at district level on Mon 30 Nov (see below). Per the declaration, V1's primary result uses dry yields.
+- **Apricot yields** (Meyveler table): exported on Mon 30 Nov (see below).
 - **Crop calendar:**
   - The year's first wheat harvest in Malatya was reported on 5 June 2024 in Yazıhan, a low district (benguturk.com and haberler.com, 5 June 2024). Harvest then runs through June–July.
   - This does not meet the "mostly done by mid-June" trigger, so the **April–June window stays**.
@@ -601,3 +601,44 @@ Added after a review of the declarations above. No outcome data existed when it 
 - **Yield series quirks: no exclusions.** Some districts show repeated identical values and step changes in harvested area, e.g. Akçadağ wheat area in 2024 and Yeşilyurt in 2022.
   - The detrending is unchanged and no district-year is excluded for this.
   - Any robustness check that drops such district-years is labelled exploratory.
+
+### Exports and V1 mechanics fixed on Mon 30 Nov, before any correlation
+**What was exported (MEDAS `kn=92`, district level, 2014–2025, files in `data/validation/raw/`, kept local):**
+- **Kuru/Sulu table:** sown area, harvested area, yield and production for durum wheat, other wheat and barley ("Arpa (Diğer)"), split into dry (kuru) and irrigated (sulu). The saved file's SHA-256 equals that of the page's export text.
+- **Apricot (Kayısı):** bearing and non-bearing trees, orchard area, production and yield (kg per bearing tree). SHA-256 checked the same way.
+- **Checks (`s23_validation_data.py`):**
+  - Dry + irrigated (blank = 0) equals the 29 Nov totals exactly, for harvested area and production, in all 466 district-year-crops.
+  - TÜİK's yield column equals production / harvested area within 0.5 kg/da (1,272 rows).
+  - Apricot production / bearing trees equals TÜİK's yield within 0.5 kg per tree (156 rows).
+- **The dry and apricot yields have been seen in full** while saving them. Every choice below is made after that, but before any VHI–yield or SPEI–yield number was computed.
+
+**V1 data choices:**
+- **Primary: dry (kuru) wheat yield, April–June,** as declared. Dry barley is the secondary check. Totals (dry + irrigated) are reported next to them but are not primary. Irrigated yields are not analysed, because the VHI points exclude irrigated land.
+- **Yield definition stays production / harvested area.** Some dry years have harvested < sown area (e.g. 2014), so failed fields drop out of the yield. A sown-area yield (production / sown area) is reported as **exploratory** only.
+- **No new filters.** No minimum-area rule, although some dry areas are small. District-years drop only by the declared rules: ≥ 20 points, ≥ 8 years of yield.
+- **Years: 2014–2025.** The predictor file also has 2026, which has no yield. It is left out of every fit, z-score and correlation.
+
+**V1 statistics, stated exactly:**
+1. **Detrending:** per district, OLS trend of yield on year over its 2014–2025 values. Anomaly = (yield − trend) / trend × 100. Fitted **once**, not per bootstrap draw.
+2. **Predictors:** VHI and SPEI-3 are z-scored over 2014–2025 within each district, **once**. The yield anomaly is not z-scored; it is already relative to the district's own trend.
+3. **Sample:** the district-years with a yield anomaly, VHI and SPEI-3 all present. VHI, SPEI-3 and partial correlations use exactly this same set.
+4. **Statistics on a sample:**
+   - Pearson r (primary, used for the declared outcomes) and Spearman r (reported).
+   - Partial r of VHI with the yield anomaly given SPEI-3: the Pearson r between the residuals of each, regressed with an intercept on SPEI-3 z across all district-years.
+   - The difference r_VHI − r_SPEI (Pearson).
+5. **Bootstrap:** 2,000 draws, seed 0.
+   - Each draw resamples the 12 years with replacement and keeps every district-year of a drawn year together.
+   - All statistics are recomputed on the same draw. The 95% interval is the 2.5th–97.5th percentile.
+   - A draw where a statistic is undefined (constant input) is dropped for that statistic, and the count is reported.
+
+**Apricot (descriptive, no claim):**
+- **Districts:** those with ≥ 20 tree points in the April–May window.
+- **With frost years:** the trend is fitted over all 12 years.
+- **Without frost years:** 2014 and 2025 are removed first, and the trend is fitted over the remaining 10 years.
+
+**Earth Engine log, Mon 30 Nov:**
+- `ee.data.listOperations` listed 9 operations, all SUCCEEDED. No stale `s17` export was queued, so there was nothing to cancel.
+- The project was still in restricted mode, since the quota resets on 1 Dec. Even so, the ERA5-Land soil-moisture pull (`s23_soil_moisture.py`) ran that day as small interactive `computePixels` requests, about 1 s per month, instead of waiting.
+- The result is `data/climate/soil_moisture_monthly.nc`: layers 1–4 and the 0–28 cm root zone, 1991-01 to 2026-09, on the 0.05° grid, with no gaps. The file is kept local, since `*.nc` is gitignored.
+- The December reset and its 150 EECU-h budget can't be checked until 1 Dec.
+

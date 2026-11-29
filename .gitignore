@@ -26,5 +26,6 @@ docs/sources/
 
 # third-party raw downloads (re-fetched by the scripts or by hand, see docs/spec.md)
 data/validation/raw/
-# TÜİK-derived table: kept local until TÜİK's reuse terms are confirmed (rebuilt by src/s23_validation_data.py)
-data/validation/yields_district.csv
+# TÜİK-derived tables: kept local until TÜİK's reuse terms are confirmed (rebuilt by src/s23_validation_data.py, s24)
+data/validation/yields_*.csv
+outputs/tables/validation_V1_district_years*.csv
