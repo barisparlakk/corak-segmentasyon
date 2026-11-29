@@ -18,3 +18,8 @@ outputs/maps/
 
 # web map data is rebuilt by web/build_tiles.py from outputs/maps
 web/data/
+
+# kept local (repo is public): advisor notes and third-party source PDFs
+docs/plan_advisor_feedback.md
+docs/sources/
+.claude/
