@@ -18,8 +18,8 @@ The 5-day sprint (23–27 Nov) is done. It produced:
 Everything is in `docs/spec.md`, and all local data is on disk: `data/features` 0.9 GB, `data/ref` 0.6 GB, `outputs/maps` 1.2 GB.
 
 **Deliverables:**
-1. A **final presentation** covering the whole project, on Fri 18 Dec (still to be confirmed after the 27 Nov feedback).
-2. A **written project report** in Turkish. It has a base-map chapter (sources, formats, Parsel Sorgu) plus the project chapters. Its deadline and format are still open.
+1. A **final presentation** covering the whole project, on Fri 18 Dec (confirmed by the user, 29 Nov).
+2. A **written project report** in Turkish. It has a base-map chapter (sources, formats, Parsel Sorgu) plus the project chapters. Its deadline and format are not known yet (user, 29 Nov), so ask the advisor on Fri 4 Dec.
 3. A **hosted web map** for viewing the products.
 4. **Weekly progress decks**, "what I added this week", for 4 and 11 Dec.
 5. **Two research tracks:**
@@ -56,7 +56,7 @@ Everything is in `docs/spec.md`, and all local data is on disk: `data/features` 
 | **Tue 1 Dec** | Cancel the s17 exports and check quota. Pull ERA5-Land soil moisture via EE, measuring one month first. Run **V1** (`s24_validation.py`). |
 | **Wed 2 Dec** | Run **V2** and **V3**, and log the results in the spec. Build **web map v1**: seasonal VHI and SPEI-3 class layers, year slider, legend. |
 | **Thu 3 Dec** | Buffer for V1–V3. Commit week 1. **Progress deck 1, ready by evening:** V1–V3 results, the web map link, report outline, open questions. |
-| **Fri 4 Dec** | **Advisor meeting 1.** Ask what ".cat" meant and what format the report should take. Afterwards, the Parsel Sorgu session with the user for report chapter 3: the user accepts the terms in the browser. |
+| **Fri 4 Dec** | **Advisor meeting 1.** Ask him: what ".cat" meant (the user doesn't know, probably not a file extension), and the report's deadline and format. Afterwards, the Parsel Sorgu session with the user (agreed 29 Nov) for report chapter 3: the user accepts the terms in the browser. |
 
 **Validation tests:** declared in the spec, section "Phase 2", Sun 29 Nov.
 - **V1:** VHI against district yields.
