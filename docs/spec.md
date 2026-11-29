@@ -440,7 +440,9 @@ Schedule: `docs/plan_phase2.md`. All of V1–V3 and D1–D3 below were declared 
   - **Measures:** production (t) and harvested area (da), giving yield in kg/da.
   - **Dry versus irrigated:** use dry (kuru) yields if MEDAS splits kuru/sulu at district level; otherwise use totals, and say so.
   - **Years:** 2014–2025, or 2014–2024 if 2025 is not yet final.
-- **District polygons:** geoBoundaries TUR ADM2 (gbOpen, OSM-derived, ODbL, boundary year 2021). Checked 29 Nov: all 13 districts are present, with names matching TÜİK, covering 12,245 of the province's 12,251 km².
+- **District polygons:** geoBoundaries TUR ADM2 (gbOpen, OSM-derived, ODbL, boundary year 2021). Checked 29 Nov: Malatya's 13 districts are present by name and cover 12,245 of the province's 12,251 km².
+  - Districts are selected by their overlap with the AOI, not by name, because one name (Kale) also occurs in another province.
+  - The names have not yet been compared with TÜİK's district list.
 
 **Satellite predictor:**
 - **Points:** per district-year, the mean of point-month VHI (`VHI_clip`, from `features.csv.gz`) over cropland sample points (WorldCover 40) not flagged `irrigated_proxy`. That is 1,923 points.
@@ -537,3 +539,34 @@ Test years are looked at here, but nothing is fitted or tuned on them.
 - **Go/no-go, Tue 8 Dec:** go only if the EE cost of one month's chips, scaled to all 76 training year-months, is ≤ 60 EECU-h. Otherwise drop D3 and record why.
 
 **Kill date: end of Wed 9 Dec.** A candidate that has not run by then is reported as not run.
+
+### Addendum (Sun 29 Nov, same day, before any validation or deep-learning data was seen)
+Added after a review of the declarations above. No outcome data existed when it was written.
+
+**Availability, not yet confirmed:**
+- **District yields:** MEDAS `kn=92` lists "Tahıllar ve diğer bitkisel ürünler" and a "(Kuru / Sulu)" table group. Its level (Düzey) tab could not be opened before an indicator was selected, so district-level availability, 2025 data and the terms of use are **unconfirmed**. This is checked first on Mon 30 Nov, and the V1 fallbacks above apply.
+
+**V1:**
+- **Window.** The April–June window rests on an **assumed** crop calendar: winter cereals sown in autumn and harvested late June–July. It is to be checked against a Malatya source (TÜİK or Tarım ve Orman İl Müdürlüğü) before V1 runs. If the source shows harvest is mostly done by mid-June, the window becomes April–May, recorded here before the run.
+- **Outcome 2 now has three readings,** because with about 12 bootstrap years its interval will be wide:
+  - lower bound > −0.10: "at least as good"
+  - upper bound < 0: "worse"
+  - otherwise: "inconclusive"
+- **Unit of analysis:** all district-years feed one pooled correlation. The interval comes only from resampling years.
+
+**V2 and V3, soil layers:**
+- Layers 1–2 (0–28 cm) mostly follow recent rain. A carry-over signal would sit deeper.
+- So V2 and V3 also pull **layers 3 (28–100 cm) and 4 (100–289 cm)**. Each layer gets its own z-anomaly, as above.
+- **V3's declared reading is amended:**
+  - **Supported** if the 28–100 cm or the 100–289 cm layer has a province-mean z < −0.5 in April–June 2022 and SPEI-12 < −0.5, while SPEI-3 ≥ −0.5.
+  - **Not supported** if all four layers have z ≥ 0.
+  - **Inconclusive** otherwise.
+- V2's primary result stays the 0–28 cm root-zone value. The deeper layers are reported next to it.
+
+**Deep learning:**
+- **Months.** `features.csv.gz` has April–October only, with no March rows, so sequences start in **April**.
+  - In April, the `_lag1` columns are missing in C1 too, so the two start from the same information.
+- **Cloud-gap months.** Missing pixel-months make up 10.8% of April, 3.8% of May, 0–1.9% in June–September and 4.6% of October.
+  - In D1 and D2, a missing month gets its inputs set to 0 (the anomaly mean) plus a binary "missing" input per time step.
+  - A sample is scored only if its target month t itself is valid. That is the same rule as the rows `s13` scores (valid VHI).
+- **D2 scoring.** D2 predicts per cell-month. It is scored on exactly the cell-months that the references are scored on: ≥ 5 valid pixels, as in `s13`. Its cell-month class goes straight into the same metric code.
