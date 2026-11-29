@@ -642,3 +642,47 @@ Added after a review of the declarations above. No outcome data existed when it 
 - The result is `data/climate/soil_moisture_monthly.nc`: layers 1–4 and the 0–28 cm root zone, 1991-01 to 2026-09, on the 0.05° grid, with no gaps. The file is kept local, since `*.nc` is gitignored.
 - The December reset and its 150 EECU-h budget can't be checked until 1 Dec.
 
+### V1 result (run once, Mon 30 Nov; `s24_validation.py`, `outputs/tables/validation_V1.txt`)
+**Self-test first:** the statistics were checked on synthetic data before the real run:
+- exact r = 1;
+- partial r equals the closed form;
+- an SPEI-only anomaly gives partial r ≈ 0;
+- a linear series detrends to 0;
+- on 40 pure-noise datasets, the 95% interval covered r = 0 in 38 of them.
+
+**Primary: dry wheat, April–June, Pearson r. n = 120 (10 districts × 12 years, 2014–2025).**
+
+| Statistic | Value [95% CI] | Declared reading |
+|---|---|---|
+| r(VHI, yield anomaly) | +0.47 [+0.09, +0.64] | **1. VHI tracks yield: yes** |
+| r(SPEI-3, yield anomaly) | +0.50 [+0.08, +0.71] | |
+| r_VHI − r_SPEI | −0.03 [−0.30, +0.32] | **2. versus SPEI-3: inconclusive** (lower bound < −0.10, upper bound > 0) |
+| partial r(VHI given SPEI-3) | +0.23 [−0.05, +0.55] | **3. independent signal: not shown** (interval includes 0) |
+
+**What this means:**
+- Spring VHI over rainfed cropland follows district wheat yields about as well as the SPEI-3 label does.
+- With 12 years, the data cannot say which of the two is better.
+- They cannot show that VHI adds information beyond SPEI-3 either.
+- This is the first check of VHI against an outcome measured outside the climate data. It supports VHI as a drought signal. It does not settle the VHI–SPEI-3 disagreement seen in Phase 1.
+
+**Secondary and non-primary rows** (same rules, no separate claim):
+- **Dry barley, April–June:** r_VHI +0.44 [+0.14, +0.62]; r_SPEI +0.58 [+0.23, +0.76]; difference −0.14 [−0.39, +0.16], so inconclusive; partial +0.12 [−0.09, +0.42].
+- **Total (dry + irrigated) wheat and barley:** the same pattern. Wheat r_VHI +0.42; barley +0.44.
+- **April–October window (no claim, as declared):**
+  - dry wheat: r_VHI +0.54; r_SPEI +0.40; partial +0.41 [+0.18, +0.57];
+  - dry barley: partial +0.36 [+0.15, +0.58].
+
+  The full-season VHI looks *more* yield-related than spring VHI, and more independent of SPEI-3. This window was declared secondary and includes post-harvest months, so it is recorded as a hypothesis for later work, not a result.
+- **Exploratory, yield = production / sown area (dry wheat):** r_VHI +0.52; r_SPEI +0.50; partial +0.30 [+0.01, +0.61]. Exploratory only.
+
+**Apricot (descriptive, no claim):** April–May VHI at tree points against kg per bearing tree, 11 districts.
+- **With the frost years:** r_VHI +0.41 [+0.05, +0.65]; r_SPEI −0.01.
+- **Without 2014 and 2025:** r_VHI +0.12 [−0.18, +0.39]; r_SPEI −0.33 [−0.53, −0.05].
+- **Reading:** the VHI link comes from the two frost years, when yields fell to near zero. In the other years, spring SPEI-3 is *negatively* related to apricot yield. This is descriptive and is not interpreted further.
+
+**Data limits:**
+- 12 years.
+- One pooled correlation, with a year-block bootstrap.
+- District yields are TÜİK estimates. Some series repeat values.
+- Three districts were dropped for having too few rainfed points.
+

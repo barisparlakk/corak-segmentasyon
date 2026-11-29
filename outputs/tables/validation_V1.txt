@@ -1,0 +1,69 @@
+V1: VHI against district yields (Pearson r, 95% year-block bootstrap, 2000 draws, seed 0)
+
+wheat dry AprJun yield_kgda  [PRIMARY]  n=120 (10 districts x 12 years)
+  r(VHI, yield anomaly)   +0.47 [+0.09, +0.64]   Spearman +0.46
+  r(SPEI-3, yield anomaly) +0.50 [+0.08, +0.71]   Spearman +0.45
+  partial r(VHI | SPEI-3) +0.23 [-0.05, +0.55]
+  r_VHI - r_SPEI          -0.03 [-0.30, +0.32]
+  readings: tracks yield = True; vs SPEI-3 = inconclusive; independent of SPEI-3 = False
+
+barley dry AprJun yield_kgda  [secondary]  n=120 (10 districts x 12 years)
+  r(VHI, yield anomaly)   +0.44 [+0.14, +0.62]   Spearman +0.49
+  r(SPEI-3, yield anomaly) +0.58 [+0.23, +0.76]   Spearman +0.57
+  partial r(VHI | SPEI-3) +0.12 [-0.09, +0.42]
+  r_VHI - r_SPEI          -0.14 [-0.39, +0.16]
+  readings: tracks yield = True; vs SPEI-3 = inconclusive; independent of SPEI-3 = False
+
+wheat total AprJun yield_kgda  [non-primary (dry + irrigated)]  n=120 (10 districts x 12 years)
+  r(VHI, yield anomaly)   +0.42 [+0.07, +0.61]   Spearman +0.41
+  r(SPEI-3, yield anomaly) +0.47 [+0.11, +0.65]   Spearman +0.43
+  partial r(VHI | SPEI-3) +0.19 [-0.07, +0.47]
+  r_VHI - r_SPEI          -0.05 [-0.28, +0.24]
+  readings: tracks yield = True; vs SPEI-3 = inconclusive; independent of SPEI-3 = False
+
+barley total AprJun yield_kgda  [non-primary (dry + irrigated)]  n=120 (10 districts x 12 years)
+  r(VHI, yield anomaly)   +0.44 [+0.15, +0.62]   Spearman +0.49
+  r(SPEI-3, yield anomaly) +0.57 [+0.24, +0.74]   Spearman +0.56
+  partial r(VHI | SPEI-3) +0.12 [-0.08, +0.42]
+  r_VHI - r_SPEI          -0.13 [-0.38, +0.15]
+  readings: tracks yield = True; vs SPEI-3 = inconclusive; independent of SPEI-3 = False
+
+wheat dry AprOct yield_kgda  [secondary window, no claim]  n=120 (10 districts x 12 years)
+  r(VHI, yield anomaly)   +0.54 [+0.23, +0.71]   Spearman +0.52
+  r(SPEI-3, yield anomaly) +0.40 [-0.10, +0.68]   Spearman +0.34
+  partial r(VHI | SPEI-3) +0.41 [+0.18, +0.57]
+  r_VHI - r_SPEI          +0.14 [-0.03, +0.40]
+  readings: tracks yield = True; vs SPEI-3 = at least as good; independent of SPEI-3 = True
+
+barley dry AprOct yield_kgda  [secondary window, no claim]  n=120 (10 districts x 12 years)
+  r(VHI, yield anomaly)   +0.53 [+0.28, +0.69]   Spearman +0.57
+  r(SPEI-3, yield anomaly) +0.43 [-0.02, +0.69]   Spearman +0.39
+  partial r(VHI | SPEI-3) +0.36 [+0.15, +0.58]
+  r_VHI - r_SPEI          +0.10 [-0.09, +0.42]
+  readings: tracks yield = True; vs SPEI-3 = at least as good; independent of SPEI-3 = True
+
+wheat dry AprJun yield_sown_kgda  [exploratory (production / sown area)]  n=120 (10 districts x 12 years)
+  r(VHI, yield anomaly)   +0.52 [+0.20, +0.71]   Spearman +0.52
+  r(SPEI-3, yield anomaly) +0.50 [+0.11, +0.72]   Spearman +0.48
+  partial r(VHI | SPEI-3) +0.30 [+0.01, +0.61]
+  r_VHI - r_SPEI          +0.01 [-0.24, +0.34]
+  readings: tracks yield = True; vs SPEI-3 = inconclusive; independent of SPEI-3 = True
+
+barley dry AprJun yield_sown_kgda  [exploratory (production / sown area)]  n=120 (10 districts x 12 years)
+  r(VHI, yield anomaly)   +0.49 [+0.22, +0.69]   Spearman +0.53
+  r(SPEI-3, yield anomaly) +0.58 [+0.24, +0.75]   Spearman +0.58
+  partial r(VHI | SPEI-3) +0.20 [-0.07, +0.53]
+  r_VHI - r_SPEI          -0.09 [-0.34, +0.19]
+  readings: tracks yield = True; vs SPEI-3 = inconclusive; independent of SPEI-3 = False
+
+apricot total AprMay yield_kg_tree  [descriptive, no claim (with frost years)]  n=128 (11 districts x 12 years)
+  r(VHI, yield anomaly)   +0.41 [+0.05, +0.65]   Spearman +0.40
+  r(SPEI-3, yield anomaly) -0.01 [-0.39, +0.34]   Spearman -0.02
+  partial r(VHI | SPEI-3) +0.43 [+0.13, +0.66]
+  r_VHI - r_SPEI          +0.42 [+0.08, +0.65]
+
+apricot total AprMay yield_kg_tree  [descriptive, no claim (without 2014, 2025)]  n=106 (11 districts x 10 years)
+  r(VHI, yield anomaly)   +0.12 [-0.18, +0.39]   Spearman +0.12
+  r(SPEI-3, yield anomaly) -0.33 [-0.53, -0.05]   Spearman -0.32
+  partial r(VHI | SPEI-3) +0.21 [+0.01, +0.45]
+  r_VHI - r_SPEI          +0.45 [+0.18, +0.67]
