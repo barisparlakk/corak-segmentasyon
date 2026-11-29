@@ -650,18 +650,26 @@ Added after a review of the declarations above. No outcome data existed when it 
 - a linear series detrends to 0;
 - on 40 pure-noise datasets, the 95% interval covered r = 0 in 38 of them.
 
+  The first version of the noise check asserted on a single noise draw. That draw failed by chance (r = −0.13, interval just excluding 0), so it was replaced by this coverage check, still before the real run.
+
 **Primary: dry wheat, April–June, Pearson r. n = 120 (10 districts × 12 years, 2014–2025).**
 
 | Statistic | Value [95% CI] | Declared reading |
 |---|---|---|
-| r(VHI, yield anomaly) | +0.47 [+0.09, +0.64] | **1. VHI tracks yield: yes** |
+| r(VHI, yield anomaly) | +0.47 [+0.09, +0.64] | **1. VHI tracks yield: yes by the declared rule, thin margin** (see the coverage check below) |
 | r(SPEI-3, yield anomaly) | +0.50 [+0.08, +0.71] | |
 | r_VHI − r_SPEI | −0.03 [−0.30, +0.32] | **2. versus SPEI-3: inconclusive** (lower bound < −0.10, upper bound > 0) |
 | partial r(VHI given SPEI-3) | +0.23 [−0.05, +0.55] | **3. independent signal: not shown** (interval includes 0) |
 
+**Coverage check, run after the result (simulation only; the method and result are unchanged):**
+- **Why:** the 38/40 self-test used noise that was independent across district-years. In the real data, year means explain most of the variance: 61% of the yield anomaly, 87% of VHI z and 96% of SPEI-3 z.
+- **The check:** synthetic data with the same layout (10 districts × 12 years) and independent year shocks shared by all districts, so the true r is 0.
+- **Result:** the 95% year-block interval excluded 0 in 7.5% of 200 datasets when year shocks were half the variance, and 11.0% when they were 80%. The nominal rate is 5%.
+- **So:** with only 12 year-blocks, the percentile interval is somewhat too narrow. Reading 1's lower bound of +0.09 should be read with that in mind.
+
 **What this means:**
-- Spring VHI over rainfed cropland follows district wheat yields about as well as the SPEI-3 label does.
-- With 12 years, the data cannot say which of the two is better.
+- Spring VHI over rainfed cropland tracks district wheat yields. The point estimates for VHI and SPEI-3 are similar, 0.47 against 0.50.
+- The interval of their difference, −0.30 to +0.32, is far too wide to call either one better: the reading is inconclusive.
 - They cannot show that VHI adds information beyond SPEI-3 either.
 - This is the first check of VHI against an outcome measured outside the climate data. It supports VHI as a drought signal. It does not settle the VHI–SPEI-3 disagreement seen in Phase 1.
 

@@ -163,7 +163,8 @@ def main():
     for crop, water, window, ycol, role in plan:
         r, df = analyse(yields, pred, crop, water, window, ycol)
         r["role"] = role
-        r.update(readings(r))
+        if role in ("PRIMARY", "secondary"):  # declared outcomes apply to dry wheat and dry barley, April-June only
+            r.update(readings(r))
         res.append(r)
         rows.append(df.assign(crop=crop, water=water, window=window, yield_col=ycol))
 
@@ -190,7 +191,7 @@ def main():
                   f"  r(SPEI-3, yield anomaly) {f(r, 'r_spei')}   Spearman {r.rho_spei:+.2f}",
                   f"  partial r(VHI | SPEI-3) {f(r, 'partial_vhi_given_spei')}",
                   f"  r_VHI - r_SPEI          {f(r, 'diff_vhi_minus_spei')}"]
-        if "descriptive" not in r.role:
+        if r.role in ("PRIMARY", "secondary"):
             lines.append(f"  readings: tracks yield = {r.tracks}; vs SPEI-3 = {r.vs_spei}; "
                          f"independent of SPEI-3 = {r.independent_of_spei}")
         nd = {k: int(r[k]) for k in out.columns if k.endswith("_ndrop") and r[k] > 0}
