@@ -442,7 +442,7 @@ Schedule: `docs/plan_phase2.md`. All of V1–V3 and D1–D3 below were declared 
   - **Years:** 2014–2025, or 2014–2024 if 2025 is not yet final.
 - **District polygons:** geoBoundaries TUR ADM2 (gbOpen, OSM-derived, ODbL, boundary year 2021). Checked 29 Nov: Malatya's 13 districts are present by name and cover 12,245 of the province's 12,251 km².
   - Districts are selected by their overlap with the AOI, not by name, because one name (Kale) also occurs in another province.
-  - The names have not yet been compared with TÜİK's district list.
+  - The 13 names equal TÜİK's MEDAS district names exactly. `s23` asserts this.
 
 **Satellite predictor:**
 - **Points:** per district-year, the mean of point-month VHI (`VHI_clip`, from `features.csv.gz`) over cropland sample points (WorldCover 40) not flagged `irrigated_proxy`. That is 1,923 points.
@@ -570,3 +570,34 @@ Added after a review of the declarations above. No outcome data existed when it 
   - In D1 and D2, a missing month gets its inputs set to 0 (the anomaly mean) plus a binary "missing" input per time step.
   - A sample is scored only if its target month t itself is valid. That is the same rule as the rows `s13` scores (valid VHI).
 - **D2 scoring.** D2 predicts per cell-month. It is scored on exactly the cell-months that the references are scored on: ≥ 5 valid pixels, as in `s13`. Its cell-month class goes straight into the same metric code.
+
+### V1 data availability (Sun 29 Nov, checked before any correlation was computed)
+- **District yields exist.** MEDAS `kn=92` → "Tahıllar ve diğer bitkisel ürünler" → İlçe Düzeyi → Malatya lists all 13 districts, with 2025 already published.
+  - **Exported (CSV):** harvested area, production and yield for durum wheat, other wheat and barley ("Arpa (Diğer)"), 2014–2025. File: `data/validation/raw/tuik_medas_kn92_*.csv`, kept local.
+  - **Malting barley:** MEDAS has no rows for Malatya.
+  - **Wheat** = durum + other wheat; yield = summed production / summed area.
+  - **Check:** TÜİK's published yield equals production / area within 0.5 kg/da, over 466 rows.
+- **Dry versus irrigated:** the "(Kuru / Sulu)" table group has a Kuru/Sulu breakdown for the same crops. Its district-level export is **still to do before V1 runs**. Per the declaration, V1's primary result uses dry yields if that export has them.
+- **Apricot yields** (Meyveler table) are still to export.
+- **Crop calendar:**
+  - The year's first wheat harvest in Malatya was reported on 5 June 2024 in Yazıhan, a low district (benguturk.com and haberler.com, 5 June 2024). Harvest then runs through June–July.
+  - This does not meet the "mostly done by mid-June" trigger, so the **April–June window stays**.
+- **Satellite side (`s23_validation_data.py`):**
+  - The district polygons are 94–100% inside the province.
+  - **Rainfed cropland points per district:** Doğanyol has 4, Kale 11 and Pütürge 13, so these three fail the ≥ 20 rule. The other 10 have 77–337 each.
+  - V1 therefore has **10 districts × 12 years = 120 district-years**.
+  - Tree points for the apricot check: 16–220 per district, with Pütürge the largest at 220.
+
+### V1 choices fixed after the yields were exported but before any correlation (Sun 29 Nov)
+**The yield values have been seen.** The MEDAS export was read in full while it was being saved. Any V1 choice below is therefore made after seeing the yields, but before any VHI–yield or SPEI–yield number was computed.
+
+- **Point validity:** a point enters a district-year window if it has valid VHI in at least:
+  - 2 of 3 months for April–June;
+  - 2 of 2 for April–May;
+  - 4 of 7 for April–October, the same rule as the seasonal maps.
+- **SPEI-3 months:** SPEI-3 is averaged over all months of the window at each valid point, not only the months with valid VHI.
+  - The climate comparator should not inherit satellite cloud gaps.
+  - SPEI-3 has no gaps.
+- **Yield series quirks: no exclusions.** Some districts show repeated identical values and step changes in harvested area, e.g. Akçadağ wheat area in 2024 and Yeşilyurt in 2022.
+  - The detrending is unchanged and no district-year is excluded for this.
+  - Any robustness check that drops such district-years is labelled exploratory.

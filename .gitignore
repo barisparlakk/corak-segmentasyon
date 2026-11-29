@@ -23,3 +23,8 @@ web/data/
 docs/plan_advisor_feedback.md
 docs/sources/
 .claude/
+
+# third-party raw downloads (re-fetched by the scripts or by hand, see docs/spec.md)
+data/validation/raw/
+# TÜİK-derived table: kept local until TÜİK's reuse terms are confirmed (rebuilt by src/s23_validation_data.py)
+data/validation/yields_district.csv
