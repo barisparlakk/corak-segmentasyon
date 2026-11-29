@@ -420,3 +420,120 @@ Output goes to `outputs/maps/` (about 1.2 GB, not in git). Figures are `outputs/
     - Dropping them changes the VHI Kogan class of 27 of 48,035 scored cell-months: 24 train, 3 spatial test, none in the temporal or strict test sets.
   - **Maps:** the vegetation mask is WorldCover 2021, so shoreline pixels that flood in other years stay in the maps.
 - **CHIRPS rain gauges.** CHIRPS uses few gauges in eastern Türkiye. TerraClimate agreement (r = 0.84) is the current safeguard.
+
+## Phase 2 (declared Sun 29 Nov 2026, before any validation data was downloaded)
+
+Schedule: `docs/plan_phase2.md`. All of V1–V3 and D1–D3 below were declared together. Only availability checks had been done at that point; no yield, soil-moisture or deep-learning numbers had been seen.
+
+### General rules
+- **Test years in V1–V3:**
+  - **V1 and V2 include 2021–22.** They fit no model, select no feature and score nothing against the SPEI-3 classes. They compare existing indices with an external variable.
+  - **D1–D3 are declared here, before V1–V3 run.** So no validation result can feed back into a candidate.
+  - **V2's within-month figure uses training years and training cells only.** That keeps it comparable with the 0.010 in `vhi_spei_agreement.txt`.
+- **Interval method:** 95% intervals come from a bootstrap over years. This resamples years, keeping all units of a year together, with 2,000 draws and seed 0. Districts and cells in the same year are not independent.
+- **Outputs:** `outputs/tables/validation_V*.csv` and `.txt`, with results logged below with dates.
+
+### V1: VHI against district crop yields
+**Data:**
+- **Yields:** TÜİK Bitkisel Üretim İstatistikleri (MEDAS `kn=92`), at district (ilçe) level for Malatya's 13 districts.
+  - **Crops:** wheat and barley.
+  - **Measures:** production (t) and harvested area (da), giving yield in kg/da.
+  - **Dry versus irrigated:** use dry (kuru) yields if MEDAS splits kuru/sulu at district level; otherwise use totals, and say so.
+  - **Years:** 2014–2025, or 2014–2024 if 2025 is not yet final.
+- **District polygons:** geoBoundaries TUR ADM2 (gbOpen, OSM-derived, ODbL, boundary year 2021). Checked 29 Nov: all 13 districts are present, with names matching TÜİK, covering 12,245 of the province's 12,251 km².
+
+**Satellite predictor:**
+- **Points:** per district-year, the mean of point-month VHI (`VHI_clip`, from `features.csv.gz`) over cropland sample points (WorldCover 40) not flagged `irrigated_proxy`. That is 1,923 points.
+  - For a training year, VHI uses the leave-one-year-out climatology; for a test year, the training climatology. Every year's anomaly is therefore built the same way.
+- **Primary window: April–June.** Winter wheat and barley in Malatya fill grain in May–June and are harvested in late June–July. July–October is after harvest, where VHI sees stubble and fallow.
+- **Secondary window:** April–October, the full season. It is reported, but no claim is made from it.
+- **Minimum sample:** a district-year needs ≥ 20 points with valid VHI in the window; otherwise it is dropped.
+
+**Climate comparator:** the mean SPEI-3 over the same points' cells and the same months. This weights cells by cropland.
+
+**Yield anomaly:**
+- Fit an OLS linear trend over years for each district and crop.
+- The anomaly is (yield − trend) / trend, in percent.
+- Districts with fewer than 8 years of data are dropped.
+
+**Statistics:**
+- **Pooled within-district correlation.** Predictors are z-scored over years inside each district, then Pearson and Spearman r are computed across all district-years.
+- **Partial correlation of VHI with the yield anomaly, controlling for SPEI-3.** This is the "independent signal" question.
+- **Paired difference:** r_VHI − r_SPEI, from the same bootstrap draws.
+
+**Declared outcomes (primary: wheat, April–June):**
+1. **VHI tracks yield** if r_VHI > 0 and its 95% interval excludes 0.
+2. **VHI is at least as good as SPEI-3** if the lower bound of the difference r_VHI − r_SPEI is above −0.10. **Better** if that bound is above 0.
+3. **VHI carries a signal independent of SPEI-3** if the partial r is above 0 and its interval excludes 0.
+
+Barley is a secondary check under the same rules.
+
+**Apricot (descriptive only, no claim):**
+- **Measure:** yield in kg per fruit-bearing tree. The predictor is April–May VHI at tree points (WorldCover 10).
+- **Frost years:** 2014 and 2025 are flagged frost years. Results are shown with and without them.
+
+**Fallbacks:**
+- If district data do not exist for a crop, use the province totals (n = 12 years), reporting r only, with no claim.
+- If MEDAS cannot be exported, the user downloads the table by hand and the script reads that file.
+
+### V2: VHI against ERA5-Land soil moisture
+**Data:**
+- **Source:** ERA5-Land monthly (`ECMWF/ERA5_LAND/MONTHLY_AGGR` in Earth Engine), layers 1 (0–7 cm) and 2 (7–28 cm).
+- **Root-zone value:** the depth-weighted mean of the two layers, weighted 7 : 21.
+- **Grid:** 1991-01 to 2026-09, bilinearly resampled onto the CHIRPS cell grid, exactly as `s02` does for temperature.
+- **Anomaly:** SM z, standardized per cell and calendar month against 1991–2020.
+- **Cost:** a single month is pulled first to measure the EECU cost.
+
+**Comparisons (cell-month VHI mean as in `s14`, training years × training cells):**
+1. **Cell-month r:** r(VHI, SM z), next to r(VHI, SPEI-3) = 0.526.
+2. **Season means per year:** r over the 11 training years, next to 0.858.
+3. **Within-month between-cell r:** month-demeaned VHI against month-demeaned SM z, as in `s14`. It is computed next to r(VHI, SPEI-3) = 0.010 and next to r(SPEI-3, SM z) of the same kind.
+
+**Caveats, declared before the result:**
+- ERA5-Land soil moisture is about 0.1°, coarser than the 0.05° label cells, so its within-month spatial variance is smoothed.
+- It is driven by the same ERA5-Land meteorology as the label's PET, so it is not fully independent of SPEI-3.
+- It has no irrigation.
+
+**Declared reading of comparison 3:**
+- **The label is the limit** if within-month r(VHI, SM z) ≥ 0.20 while r(SPEI-3, SM z) is < 0.20. Soil moisture then sees cell differences that VHI shares but the SPEI-3 label lacks.
+- **Inconclusive** if both are < 0.20. Because of the caveats, this does not show that VHI is at fault.
+
+The test years are also reported for 1 and 2, separately and descriptively.
+
+### V3: was 2022 a carry-over year? (descriptive)
+**Question:** were soil moisture and longer SPEI windows still in deficit in spring–summer 2022, when VHI was stressed but SPEI-3 was near-normal?
+
+**Inputs:**
+- **Soil moisture:** province-mean root-zone SM z for March–August 2022, set against 2021 and against the training-year distribution of the same months.
+- **SPEI-6 and SPEI-12:** for April–August 2022, computed with the `s03` method on the 1991–2020 reference. No test-year value enters a fit.
+
+**Declared reading for April–June 2022:**
+- **Supported** if root-zone SM z < −0.5 and SPEI-12 < −0.5, while SPEI-3 ≥ −0.5.
+- **Not supported** if SM z ≥ 0.
+- **Inconclusive** otherwise.
+
+Test years are looked at here, but nothing is fitted or tuned on them.
+
+### Deep-learning candidates (same CV, references and pass rule as v2)
+**Shared rules:**
+- **Folds:** Model A's 11 leave-one-year-out folds over the training years and training cells, identical to `s15_models.py`.
+- **Inputs:** each sample is a sequence from April up to month t, so it carries what the `_lag1` columns did. The features are C1's: the Landsat `_z` anomalies, VCI, TCI, `VHI_clip`, elevation and land cover. The sequence replaces the `_lag1` columns.
+- **Loss:** class-weighted cross-entropy for the four SPEI-3 classes.
+- **Training:** fixed hyperparameters with no tuning on held-out years; 20 epochs; Adam at lr 1e-3; 3 seeds, with softmax outputs averaged.
+- **Scoring:** through `s13_eval.py`. Per-pixel predictions are combined by majority vote per cell-month.
+- **References:** the same as v2. The best reference is VHI tuned at 0.302, and the reference scores must reproduce exactly.
+- **Pass rule:** mean CV macro F1 ≥ best reference + 0.03, and better in at least 2/3 of folds. Only a passing candidate is scored, **once**, on the 2021–22 test sets.
+
+**D1: per-pixel GRU.** One GRU layer with hidden size 32 and dropout 0.2, then a linear output, applied to each pixel's monthly sequence.
+
+**D2: per-cell GRU.**
+- **Input:** each cell-month's 10th, 50th and 90th percentiles of `NDVI_z`, `LST_TOA_z`, VCI and TCI over the cell's pixels. That gives 12 values per month, plus the share of valid pixels.
+- **Model:** a GRU with hidden size 16.
+- **Output:** the cell-month class is predicted directly, with no vote.
+
+**D3: patch CNN (optional).**
+- **Input:** a small encoder–classifier on VHI patches the size of a climate cell (about 60×60 at 90 m).
+- **Leakage problem:** LOYO patches need VHI references rebuilt with the left-out year excluded.
+- **Go/no-go, Tue 8 Dec:** go only if the EE cost of one month's chips, scaled to all 76 training year-months, is ≤ 60 EECU-h. Otherwise drop D3 and record why.
+
+**Kill date: end of Wed 9 Dec.** A candidate that has not run by then is reported as not run.
