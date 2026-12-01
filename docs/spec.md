@@ -694,3 +694,41 @@ Added after a review of the declarations above. No outcome data existed when it 
 - District yields are TÜİK estimates. Some series repeat values.
 - Three districts were dropped for having too few rainfed points.
 
+### V2 and V3 mechanics fixed on Tue 1 Dec, before any soil-moisture comparison
+**State when this was written:**
+- The soil-moisture file had only been checked for shape, gaps and value ranges.
+- No soil-moisture anomaly or correlation had been computed.
+- The Earth Engine quota had reset: the restricted-mode warning was gone on 1 Dec.
+
+**Soil-moisture anomalies:**
+- Computed per layer (1, 2, 3, 4) and for the 0–28 cm root zone.
+- z per cell and calendar month against 1991–2020, using the mean and SD (ddof 1) of that cell's month.
+- `soil_moisture_monthly.nc` uses exactly the same lat, lon and time axes as `spei3.nc`, which was checked, so cells are indexed the same way as in `s14`.
+
+**V2 rows:**
+- The same cell-month VHI means as `s14`: `load_rows()`, `set == "train"`, mean of `VHI_clip` per cell-month. Training years × training cells, n = 33,874.
+- r(VHI, SPEI-3) on these rows must reproduce 0.526. This is asserted in the script.
+- Every soil-moisture comparison uses these same rows.
+
+**V2 statistics:**
+1. **Cell-month r:** Pearson r(VHI, SM z), pooled.
+2. **Season means per year:** the mean over each training year's cell-months, as in `s14`, then r over the 11 years.
+3. **Within-month between-cell r:** VHI, SPEI-3 and SM z are each demeaned by year-month, as in `s14`. Then r(VHI, SM z) and r(SPEI-3, SM z).
+- **Intervals:** 95% year-block bootstrap (2,000 draws, seed 0, percentile), per the general rule. V1's coverage check showed this interval is somewhat too narrow with few years.
+- **Declared reading of comparison 3:** taken from the point estimates against the 0.20 threshold, as written.
+- **Root zone and deeper layers:** the 0–28 cm root zone is primary. Layers 1–4 are reported next to it.
+- **Test years:** the temporal-test rows (training cells × 2021–22) give comparison 1, plus each year's season means side by side. With 2 years, no correlation is computed.
+
+**V3 province means:**
+- The frac_in-weighted mean over the 597 cells that touch the province, per month, of SM z (each layer), SPEI-3, SPEI-6 and SPEI-12.
+- SPEI-6 and SPEI-12 use `s03`'s `glo_spei` on the rolling 6- and 12-month sum of D = P − PET, with the 1991–2020 reference, exactly as `s16` does.
+
+**"April–June 2022" in V3's reading** means the mean of the three monthly province means. The reading:
+- **Supported** if the 28–100 cm or the 100–289 cm layer is < −0.5, SPEI-12 is < −0.5, and SPEI-3 is ≥ −0.5.
+- **Not supported** if all four layers are ≥ 0.
+- **Inconclusive** otherwise.
+
+**V3 context, descriptive:**
+- March–August 2022 and 2021, month by month.
+- The same months' province-mean SM z in the training years: the minimum, median and maximum over those 11 years.
+
