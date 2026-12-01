@@ -68,15 +68,23 @@
   </fieldset>
 
   <fieldset>
+    <legend>İndir</legend>
+    <div id="dl" class="note"></div>
+  </fieldset>
+
+  <fieldset>
     <legend>Notlar</legend>
     <p class="note">VHI ile SPEI‑3 yıllar arasında uyumlu (mevsim ortalamaları r = 0,86), ama aynı ay içinde hücreler arası sıralamada uyumsuz (r ≈ 0,01). Hücre grafiği bunu gösterir.</p>
     <p class="note">2025 Nisan–Mayıs: 10–12 Nisan zirai donu; zarar gören meyve ağaçları VHI’da kuraklık gibi görünür.</p>
+    <p class="note">Doğrulama: ilkbahar VHI’sı ilçelerin kuru buğday verimini izliyor (r = 0,47, 2014–2025); SPEI‑3 ile farkı belirsiz. 2022’de 28–100 cm toprak nemi normalin altındaydı, SPEI‑3 normal görünüyordu.</p>
     <p class="note">2026 yağışlı bir yıl; CHIRPS Eylül 2026’da bittiği için Ekim 2026 SPEI‑3 yok.</p>
   </fieldset>
 </aside>
 
 <script>
 const D = "data/";
+// Base URL of the full 30 m COGs (outputs/maps/). Empty until hosting is decided: then only the file name is shown.
+const COG_BASE = "";
 let L, series, map, curId = null, selCell = null;
 const state = { v: "vhi", scale: "season", i: 0 };
 const AYLAR = ["", "Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
@@ -109,6 +117,14 @@ function show() {
   if (src && src.url !== D + d.id + ".png") src.updateImage({ url: D + d.id + ".png", coordinates: L.corners });
   legend();
   drawChart();
+  // VHI: one file (values, classed by its embedded colour table). SPEI-3: the class file shown here plus the values.
+  const files = state.v === "vhi" ? [[d.id, "VHI değeri, 30 m"]]
+    : [[d.id + "_class", "SPEI‑3 sınıfı (haritadaki)"], [d.id, "SPEI‑3 değeri"]];
+  const el = document.getElementById("dl");
+  el.innerHTML = COG_BASE
+    ? files.map(([n, t]) => `<a href="${COG_BASE}${n}.tif">${n}.tif</a> (${t}) · <a href="${COG_BASE}${n}.qml">.qml</a>`).join("<br>")
+    : files.map(([n, t]) => `<code>outputs/maps/${n}.tif</code> (${t})`).join("<br>")
+      + `<br>Cloud‑Optimized GeoTIFF; yanında aynı adlı <code>.qml</code> stili. Hepsi QGIS’te <code>corak_maps.qgz</code> ile açılır.`;
 }
 
 function findIndex(ls, d) {
