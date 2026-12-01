@@ -1,0 +1,15 @@
+Temperature smoothing check (s02b_temperature_check.py)
+
+Tmean roughness (mean |east-west step|, deg C): s02 file 0.105, native 0.275
+annual PET province-grid mean 1991-2020 (mm): s02 1069, native 1069
+labelled cell-months (n = 53730): r(SPEI-3 current, native) = 0.9951, mean |diff| = 0.086
+class agreement: 92.1% (train 92.2%)
+within-month (between-cell) part: SD current 0.287, native 0.302, r between them 0.917
+
+class cross-table (rows current, columns native; 0 severe .. 3 none):
+cls_native     0     1     2      3
+cls                                
+0           9356   778     0      0
+1            654  6011   763      5
+2              0   507  5794    772
+3              0     9   771  28310

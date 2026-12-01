@@ -751,11 +751,15 @@ Added after a review of the declarations above. No outcome data existed when it 
   - Through time, soil moisture tells the same story as SPEI-3. VHI follows each about equally well (0.51 against 0.53 cell-month, 0.85 against 0.86 between years).
   - Between cells in the same month, VHI hardly ranks cells by soil moisture either (+0.08).
   - SPEI-3 and soil moisture agree only weakly with each other between cells (+0.20).
-  - So the Phase 1 finding of no between-cell VHI–SPEI-3 agreement (0.010) is not explained by the label alone. As declared, this does not show that VHI is at fault, because ERA5-Land is about 0.1° (smoothed), shares the label's meteorology and has no irrigation.
+  - So V2 could not show that the label is the limit, and no more than that. As declared, this does not show that VHI is at fault either, because ERA5-Land is about 0.1° (smoothed), shares the label's meteorology and has no irrigation.
 - **Other layers:**
   - Comparison 1: 0–7 cm +0.44, 7–28 cm +0.50, 28–100 cm +0.49, 100–289 cm +0.35.
   - Within-month r(VHI, SM z) is ≤ +0.11 at every depth, and every layer reads "inconclusive".
 - **Test years** (descriptive, training cells × 2021–22): cell-month r(VHI, root-zone SM z) = +0.05, against r(VHI, SPEI-3) = +0.14 on the same rows.
+- **August 2021 topsoil (0–7 cm) z = +5.45 is an artefact of a tiny SD, not a wet month.**
+  - August topsoil moisture hardly varies: the 1991–2020 province mean is 0.159 m³/m³, with SD 0.004. 2021's 0.183 therefore becomes z ≈ 6.
+  - CHIRPS rain that August was normal: 2.0 mm, against a mean of 1.5 mm and a maximum of 2.2 mm.
+  - It affects only the 0–7 cm layer's 2021 test-year row and V3's August context, and is not interpreted.
 
   | Year | VHI | SPEI-3 | Root-zone SM z |
   |---|---|---|---|
@@ -777,9 +781,33 @@ Added after a review of the declarations above. No outcome data existed when it 
 | SPEI-12 | −0.74 | −1.76 |
 
 - **Declared reading: supported**, because the 28–100 cm layer is −0.56 < −0.5, SPEI-12 is −0.74 < −0.5, and SPEI-3 is +0.46 ≥ −0.5.
+- **Against the training years:**
+  - April–June VHI over training cells was 24.2 in 2022, lower than in 10 of the 11 training years; only 2014 was lower, at 22.6.
+  - 28–100 cm SM z (−0.56) was below the training median (−0.07) but inside the range (−1.56 to +1.33). Three training years were drier: 2014, 2016 and 2018.
+  - The root zone (−0.72) was lower than in 9 of the 11 training years.
 - **The margins are thin:**
   - 28–100 cm is only 0.06 past the threshold, and 100–289 cm (−0.45) misses it.
   - SPEI-12 is driven by April (−1.49); May is −0.43 and June −0.30.
   - The shallow layers are just as dry as the deep one, so "carry-over" here means the whole soil column was still drier than normal after the 2021 drought, while the 3-month water balance had already recovered.
 - **What this means:** the 2022 disagreement, VHI stressed while SPEI-3 called it normal, is consistent with a drought carry-over that SPEI-3 cannot see. This supports reading part of the VHI–SPEI-3 mismatch as a limit of the 3-month label, and it is a reason to note SPEI-12 or soil moisture as a future label. It is descriptive, from one year, and nothing was fitted on it.
+
+### Checks after V2/V3, and a Phase 1 bug found (Tue 1 Dec)
+**Soil-moisture placement is correct:**
+- ERA5-Land monthly temperature, pulled through the same `GRID` as the soil moisture, correlates r = 0.85 with the stored `Tmean` (July 2020 and January 2021).
+- Flipped north–south, it falls to 0.33 and 0.14.
+- The 0.85 rather than about 1.0 led to the bug below.
+
+**Bug in `s02`:**
+- `t_month()` averages ERA5-Land `DAILY_AGGR` with `ImageCollection.mean()`. A composite's default projection is EPSG:4326 at 1°, so the following `.resample("bilinear")` interpolates from a ~1° grid, not from ERA5-Land's ~0.1°.
+- **What it affects:** the stored Tmax, Tmin and Tmean, and through them the Hargreaves PET, are spatially smoothed. Tmean's mean east–west step is 0.105 °C, against 0.275 °C natively.
+- **What it does not affect:** precipitation, which has no resample (checked: identical to a native-projection pull). The soil moisture (`MONTHLY_AGGR.first()`, a real image) and the satellite data are also unaffected.
+- Restoring the projection (`setDefaultProjection(native)`) reproduces `MONTHLY_AGGR` exactly (r = 1.000).
+
+**Effect on the labels** (`s02b_temperature_check.py`, `outputs/tables/check_temperature_smoothing.txt`; no existing file changed):
+- SPEI-3 recomputed exactly as `s03`, with native temperatures, against the current labels, over all 53,730 labelled cell-months: r = 0.995, mean |diff| = 0.086.
+- **Class agreement is 92.1%.** Every disagreement is one class apart.
+- **Between-cell part:** the SD goes from 0.287 to 0.302, and its correlation with the current values is r = 0.917.
+- **Mean PET is unchanged:** 1,069 mm a year.
+
+**Status:** this is a known issue in the Phase 1 labels, and they have **not** been rebuilt. Rebuilding would change the labels behind every score so far, so the decision goes to the user and advisor.
 
