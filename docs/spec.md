@@ -811,3 +811,21 @@ Added after a review of the declarations above. No outcome data existed when it 
 
 **Status:** this is a known issue in the Phase 1 labels, and they have **not** been rebuilt. Rebuilding would change the labels behind every score so far, so the decision goes to the user and advisor.
 
+### Sensitivity check with native-resolution temperatures (declared Tue 1 Dec, before it was run)
+**User decision (1 Dec):** keep the current labels. Report the native-temperature labels as a **sensitivity check** next to them. No declared result and no reading is replaced.
+
+**Native labels:** SPEI-3 from `s02b_temperature_check.py`, with the same class cut-offs, split and buffer cells. Saved as `data/climate/labels_native_cell_month.csv`; the current labels file is untouched.
+
+**What is recomputed with them:** nothing else changes, including the VHI features, the points, the rows and the bootstrap settings.
+1. **VHI baseline scores (`s14` method):** "always none" and VHI Kogan, on all four sets, scored with `s13`.
+   - VHI tuned is left out, because its cut-offs were fitted to the current labels.
+2. **VHI–SPEI-3 agreement on the `s14` training rows:**
+   - cell-month r;
+   - season means per year;
+   - within-month r.
+3. **V1, primary row (dry wheat, April–June):** r_SPEI, r_VHI − r_SPEI and partial r, with the district SPEI-3 rebuilt from the native labels over the same points and months.
+4. **V2, root zone:** within-month r(SPEI-3, SM z), the only V2 statistic that uses SPEI-3.
+5. **V3:** the province-mean SPEI-3 for April–June 2022.
+
+**Not rerun:** the RF and XGBoost cross-validation (v2) and the maps. They are noted as not checked.
+
