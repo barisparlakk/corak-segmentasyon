@@ -1,0 +1,32 @@
+Sensitivity check: SPEI-3 from native-resolution ERA5-Land temperatures ('native') vs the current labels
+('current'). The current labels remain the record.
+
+labels: 53730 cell-months; class agreement with current 92.1%
+
+1. VHI baseline (s14 method), macro F1 [95% CI] and QWK
+  always none  train          current 0.181 [0.158, 0.200] QWK +0.000 | native 0.180 [0.158, 0.199] QWK +0.000  (n 33642 / 33642)
+  always none  temporal test  current 0.148 [0.081, 0.199] QWK +0.000 | native 0.149 [0.082, 0.200] QWK +0.000  (n 6216 / 6216)
+  always none  spatial test   current 0.179 [0.156, 0.200] QWK +0.000 | native 0.180 [0.156, 0.199] QWK +0.000  (n 6916 / 6916)
+  always none  strict test    current 0.131 [0.059, 0.187] QWK +0.000 | native 0.133 [0.062, 0.187] QWK +0.000  (n 1261 / 1261)
+  VHI Kogan    train          current 0.349 [0.299, 0.390] QWK +0.340 | native 0.345 [0.296, 0.386] QWK +0.328  (n 33642 / 33642)
+  VHI Kogan    temporal test  current 0.242 [0.155, 0.299] QWK +0.023 | native 0.242 [0.155, 0.298] QWK +0.013  (n 6216 / 6216)
+  VHI Kogan    spatial test   current 0.332 [0.278, 0.377] QWK +0.319 | native 0.325 [0.273, 0.370] QWK +0.298  (n 6916 / 6916)
+  VHI Kogan    strict test    current 0.274 [0.175, 0.352] QWK +0.132 | native 0.276 [0.171, 0.366] QWK +0.110  (n 1261 / 1261)
+
+2. VHI vs SPEI-3, training years x training cells (s14)
+  cell-month r     current +0.526 | native +0.520
+  season means r   current +0.858 | native +0.851
+  within-month r   current +0.010 | native +0.007
+
+3. V1 primary (dry wheat, April-June), Pearson r [95% year-block CI]
+  r_vhi                    current +0.47 [+0.09, +0.64] | native +0.47 [+0.09, +0.64]
+  r_spei                   current +0.50 [+0.08, +0.71] | native +0.50 [+0.08, +0.71]
+  diff_vhi_minus_spei      current -0.03 [-0.30, +0.32] | native -0.03 [-0.31, +0.32]
+  partial_vhi_given_spei   current +0.23 [-0.05, +0.55] | native +0.23 [-0.05, +0.55]
+  declared readings, native: {'tracks': True, 'independent_of_spei': False, 'vs_spei': 'inconclusive'}  (current: {'tracks': True, 'independent_of_spei': False, 'vs_spei': 'inconclusive'})
+
+4. V2 root zone, within-month r(SPEI-3, SM z) [95% CI] and the declared reading of comparison 3
+  current  +0.198 [+0.066, +0.319]; r(VHI, SM z) +0.084; reading: inconclusive
+  native   +0.240 [+0.128, +0.343]; r(VHI, SM z) +0.084; reading: neither declared reading
+
+5. V3: province-mean SPEI-3, April-June 2022: current +0.46 | native +0.42 (reading needs >= -0.5)

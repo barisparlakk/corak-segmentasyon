@@ -829,3 +829,32 @@ Added after a review of the declarations above. No outcome data existed when it 
 
 **Not rerun:** the RF and XGBoost cross-validation (v2) and the maps. They are noted as not checked.
 
+### Sensitivity check result (run once, Tue 1 Dec; `s24c_sensitivity_native.py`, `outputs/tables/sensitivity_native_labels.txt`)
+**Guards:** every block first reproduced the current number with the current labels, and these were asserted: the baseline F1s, 0.526 / 0.858 / 0.010, the district predictors, V1's 0.47 / 0.50 and V2's 0.198.
+
+| Result | Current labels | Native labels |
+|---|---|---|
+| VHI Kogan macro F1, temporal test | 0.242 | 0.242 |
+| VHI Kogan macro F1, strict test | 0.274 | 0.276 |
+| VHI Kogan macro F1, train | 0.349 | 0.345 |
+| VHI–SPEI-3 r: cell-month | 0.526 | 0.520 |
+| VHI–SPEI-3 r: season means | 0.858 | 0.851 |
+| VHI–SPEI-3 r: within-month | 0.010 | 0.007 |
+| V1 primary: r_VHI | +0.47 | +0.47 |
+| V1 primary: r_SPEI | +0.50 | +0.50 |
+| V1 primary: difference | −0.03 | −0.03 |
+| V1 primary: partial r | +0.23 | +0.23 |
+| V2 within-month r(SPEI-3, SM z) | **+0.198** [+0.066, +0.319] | **+0.240** [+0.128, +0.343] |
+| V3 SPEI-3, April–June 2022 | +0.46 | +0.42 |
+
+**Unchanged:** the baseline scores, the VHI–SPEI-3 agreement, every V1 reading and the V3 reading (still "supported"). The temperature bug does not affect these conclusions.
+
+**V2 comparison 3 changes reading.**
+- With native labels, SPEI-3 agrees with soil moisture between cells at +0.24 (≥ 0.20), while VHI stays at +0.08.
+- The declared readings did not cover this case, so it reads **"neither declared reading"**.
+- It points the opposite way to "the label is the limit": between cells, the native label agrees with soil moisture better than VHI does.
+- **Caveat:** the native label's PET now uses ERA5-Land temperature at the same ~0.1° resolution as the ERA5-Land soil moisture. Part of this agreement is therefore shared meteorology, not independent evidence. This is the caveat declared before V2, and it is stronger here.
+- With the current labels, the reading stays "inconclusive". Because the threshold falls between the two label versions, V2 comparison 3 is reported as **sensitive to the label construction**, and no conclusion is drawn from it either way.
+
+**Not checked:** the RF and XGBoost cross-validation (v2), and the maps.
+
