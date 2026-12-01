@@ -172,6 +172,17 @@ function drawChart() {
 Promise.all([fetch(D + "layers.json").then(r => r.json()), fetch(D + "series.json").then(r => r.json())]).then(([l, s]) => {
   L = l; series = s;
   state.i = list().length - 1;
+  // optional deep link: ?v=vhi|spei&s=season|month&y=2022&m=5 (e.g. for the deck or a QR code)
+  const q = new URLSearchParams(location.search);
+  if (["vhi", "spei"].includes(q.get("v"))) state.v = q.get("v");
+  if (["season", "month"].includes(q.get("s"))) state.scale = q.get("s");
+  document.querySelector(`input[name=var][value=${state.v}]`).checked = true;
+  document.querySelector(`input[name=scale][value=${state.scale}]`).checked = true;
+  state.i = list().length - 1;
+  if (q.get("y")) {
+    const j = findIndex(list(), { year: +q.get("y"), month: +(q.get("m") || 0) || (state.scale === "month" ? 4 : 0) });
+    if (j >= 0) state.i = j;
+  }
   map = new maplibregl.Map({
     container: "map",
     style: "https://tiles.openfreemap.org/styles/positron",

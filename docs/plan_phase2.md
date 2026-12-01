@@ -2,7 +2,7 @@
 
 **Revised Sun 29 Nov.** This file is the single schedule for phase 2. It folds in the decisions from `docs/plan_advisor_feedback.md` (27 Nov):
 - The written **project report is now required**, not "only if asked".
-- **Advisor meetings are on Fridays.** They fall on 4, 11 and 18 Dec, and each needs a short progress deck ready by Thursday evening.
+- **Advisor meetings are on Fridays.** They fall on 4, 11 and 18 Dec, and each is presented from the web map UI (user decision, 1 Dec), prepared by Thursday evening.
 
 The advisor-feedback file keeps the base-map research notes (Parsel Sorgu, formats, portals) that feed the report.
 
@@ -55,7 +55,7 @@ Everything is in `docs/spec.md`, and all local data is on disk: `data/features` 
 | **Mon 30 Nov** (EE restricted) | `s23_validation_data.py`: district polygons, then per-district seasonal VHI and SPEI-3 from local files. Get the yield table; if TÜİK needs a manual download, the user does it. **Report:** draft chapters 4 (formats) and 5 (ÇORAK files, read from disk). Neither needs EE nor the advisor's answers. |
 | **Tue 1 Dec** | *Done early on Mon 30 Nov: no s17 exports were queued, the soil-moisture pull, both MEDAS exports and V1 (result in `docs/spec.md`). Tue 1 Dec is now free: check the quota reset, then start V2/V3.* Cancel the s17 exports and check quota. Pull ERA5-Land soil moisture via EE, measuring one month first. **Before V1:** export the MEDAS dry/irrigated (Kuru/Sulu) wheat and barley table and the apricot yields. Then run **V1** (`s24_validation.py`). |
 | **Wed 2 Dec** | *Done early on Tue 1 Dec: V2 and V3 run and logged; web map v1 has download references for every layer (30 m COG + .qml) and a validation note. Hosting is still open (26 MB, 211 files): the user decides.* Run **V2** and **V3**, and log the results in the spec. Build **web map v1**: seasonal VHI and SPEI-3 class layers, year slider, legend. |
-| **Thu 3 Dec** | Buffer for V1–V3. Commit week 1. **Progress deck 1, ready by evening:** V1–V3 results, the web map link, report outline, open questions. |
+| **Thu 3 Dec** | *User decision (1 Dec): no slide deck for the weekly meetings; the user presents from the web map UI. The web map takes deep links (`?v=vhi&s=season&y=2022`) for the demo.* Buffer for V1–V3. Commit week 1. ~~Progress deck 1, ready by evening:~~ V1–V3 results, the web map link, report outline, open questions. |
 | **Fri 4 Dec** | **Advisor meeting 1.** Ask him: what ".cat" meant (the user doesn't know, probably not a file extension), and the report's deadline and format. Afterwards, the Parsel Sorgu session with the user (agreed 29 Nov) for report chapter 3: the user accepts the terms in the browser. |
 
 **Validation tests:** declared in the spec, section "Phase 2", Sun 29 Nov.
