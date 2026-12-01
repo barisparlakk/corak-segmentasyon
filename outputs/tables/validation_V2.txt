@@ -1,0 +1,50 @@
+V2: VHI against ERA5-Land soil moisture z (training years x training cells, n = 33,874 cell-months;
+    95% year-block bootstrap, 2000 draws, seed 0). Primary layer: sm_root (0-28 cm).
+
+reference: r(VHI, SPEI-3) cell-month = 0.526; season means = 0.858; within-month = 0.010
+
+sm_root
+  1. cell-month r(VHI, SM z)        +0.509 [+0.359, +0.614]
+  2. season means r (11 years)      +0.851 [+0.496, +0.951]
+  3. within-month r(VHI, SM z)      +0.084 [+0.006, +0.170]
+     within-month r(SPEI-3, SM z)   +0.198 [+0.066, +0.319]
+     declared reading of 3: inconclusive
+  test years (2021-22, training cells), cell-month r(VHI, SM z) +0.053 (r(VHI, SPEI-3) there +0.142)
+
+sm1
+  1. cell-month r(VHI, SM z)        +0.436 [+0.332, +0.537]
+  2. season means r (11 years)      +0.752 [+0.231, +0.937]
+  3. within-month r(VHI, SM z)      +0.051 [-0.011, +0.119]
+     within-month r(SPEI-3, SM z)   +0.179 [+0.067, +0.288]
+     declared reading of 3: inconclusive
+  test years (2021-22, training cells), cell-month r(VHI, SM z) -0.017 (r(VHI, SPEI-3) there +0.142)
+
+sm2
+  1. cell-month r(VHI, SM z)        +0.504 [+0.335, +0.620]
+  2. season means r (11 years)      +0.863 [+0.587, +0.956]
+  3. within-month r(VHI, SM z)      +0.085 [+0.002, +0.182]
+     within-month r(SPEI-3, SM z)   +0.180 [+0.053, +0.305]
+     declared reading of 3: inconclusive
+  test years (2021-22, training cells), cell-month r(VHI, SM z) +0.084 (r(VHI, SPEI-3) there +0.142)
+
+sm3
+  1. cell-month r(VHI, SM z)        +0.487 [+0.238, +0.609]
+  2. season means r (11 years)      +0.873 [+0.586, +0.968]
+  3. within-month r(VHI, SM z)      +0.114 [+0.045, +0.172]
+     within-month r(SPEI-3, SM z)   +0.120 [+0.010, +0.227]
+     declared reading of 3: inconclusive
+  test years (2021-22, training cells), cell-month r(VHI, SM z) +0.211 (r(VHI, SPEI-3) there +0.142)
+
+sm4
+  1. cell-month r(VHI, SM z)        +0.353 [+0.125, +0.518]
+  2. season means r (11 years)      +0.670 [+0.236, +0.929]
+  3. within-month r(VHI, SM z)      +0.029 [-0.025, +0.083]
+     within-month r(SPEI-3, SM z)   -0.023 [-0.143, +0.127]
+     declared reading of 3: inconclusive
+  test years (2021-22, training cells), cell-month r(VHI, SM z) +0.177 (r(VHI, SPEI-3) there +0.142)
+
+test-year season means (training cells):
+        VHI  spei3  sm_root   sm1   sm2   sm3   sm4
+year                                               
+2021  28.27  -1.45    -0.65 -0.22 -0.93 -1.32 -0.90
+2022  29.84  -0.13    -0.59 -0.45 -0.65 -0.74 -0.55

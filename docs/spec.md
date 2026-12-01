@@ -732,3 +732,54 @@ Added after a review of the declarations above. No outcome data existed when it 
 - March–August 2022 and 2021, month by month.
 - The same months' province-mean SM z in the training years: the minimum, median and maximum over those 11 years.
 
+### V2 and V3 results (run once, Tue 1 Dec; `s24b_validation_sm.py`, `outputs/tables/validation_V2.txt`, `validation_V3.txt`)
+**Checks before the real run:**
+- The synthetic self-test passed. It checked the z-anomalies, the province weighting, the within-month invariance and the V3 reading rules.
+- The real rows reproduced `s14` exactly: n = 33,874 and r(VHI, SPEI-3) = 0.526.
+
+**V2, primary layer 0–28 cm. Training years × training cells. The reference column is VHI against SPEI-3 on the same rows.**
+
+| Comparison | r(VHI, SM z) [95% CI] | Reference: r(VHI, SPEI-3) |
+|---|---|---|
+| 1. Cell-month | +0.509 [+0.359, +0.614] | 0.526 |
+| 2. Season means, 11 years | +0.851 [+0.496, +0.951] | 0.858 |
+| 3. Within-month, between cells | +0.084 [+0.006, +0.170] | 0.010 |
+| 3. Within-month, SPEI-3 against SM z | +0.198 [+0.066, +0.319] | |
+
+- **Declared reading of comparison 3: inconclusive.** Both point estimates are below 0.20. The SPEI-3 side is 0.198, just under the threshold.
+- **What this means:**
+  - Through time, soil moisture tells the same story as SPEI-3. VHI follows each about equally well (0.51 against 0.53 cell-month, 0.85 against 0.86 between years).
+  - Between cells in the same month, VHI hardly ranks cells by soil moisture either (+0.08).
+  - SPEI-3 and soil moisture agree only weakly with each other between cells (+0.20).
+  - So the Phase 1 finding of no between-cell VHI–SPEI-3 agreement (0.010) is not explained by the label alone. As declared, this does not show that VHI is at fault, because ERA5-Land is about 0.1° (smoothed), shares the label's meteorology and has no irrigation.
+- **Other layers:**
+  - Comparison 1: 0–7 cm +0.44, 7–28 cm +0.50, 28–100 cm +0.49, 100–289 cm +0.35.
+  - Within-month r(VHI, SM z) is ≤ +0.11 at every depth, and every layer reads "inconclusive".
+- **Test years** (descriptive, training cells × 2021–22): cell-month r(VHI, root-zone SM z) = +0.05, against r(VHI, SPEI-3) = +0.14 on the same rows.
+
+  | Year | VHI | SPEI-3 | Root-zone SM z |
+  |---|---|---|---|
+  | 2021 | 28.3 | −1.45 | −0.65 |
+  | 2022 | 29.8 | −0.13 | −0.59 |
+
+  In 2022, VHI and soil moisture both show stress while SPEI-3 is near normal.
+
+**V3, April–June 2022.** Province means, frac_in-weighted over 597 cells:
+
+| Measure | 2022 | 2021 |
+|---|---|---|
+| SM z, 0–7 cm | −0.57 | −1.79 |
+| SM z, 7–28 cm | −0.78 | −1.59 |
+| SM z, 28–100 cm | −0.56 | −1.07 |
+| SM z, 100–289 cm | −0.45 | −0.72 |
+| SPEI-3 | +0.46 | −2.15 |
+| SPEI-6 | +0.10 | −1.31 |
+| SPEI-12 | −0.74 | −1.76 |
+
+- **Declared reading: supported**, because the 28–100 cm layer is −0.56 < −0.5, SPEI-12 is −0.74 < −0.5, and SPEI-3 is +0.46 ≥ −0.5.
+- **The margins are thin:**
+  - 28–100 cm is only 0.06 past the threshold, and 100–289 cm (−0.45) misses it.
+  - SPEI-12 is driven by April (−1.49); May is −0.43 and June −0.30.
+  - The shallow layers are just as dry as the deep one, so "carry-over" here means the whole soil column was still drier than normal after the 2021 drought, while the 3-month water balance had already recovered.
+- **What this means:** the 2022 disagreement, VHI stressed while SPEI-3 called it normal, is consistent with a drought carry-over that SPEI-3 cannot see. This supports reading part of the VHI–SPEI-3 mismatch as a limit of the 3-month label, and it is a reason to note SPEI-12 or soil moisture as a future label. It is descriptive, from one year, and nothing was fitted on it.
+
