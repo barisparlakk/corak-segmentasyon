@@ -1,0 +1,15 @@
+28/364 blocks, 104 s
+56/364 blocks, 201 s
+84/364 blocks, 300 s
+112/364 blocks, 430 s
+140/364 blocks, 529 s
+168/364 blocks, 618 s
+196/364 blocks, 720 s
+224/364 blocks, 824 s
+252/364 blocks, 1007 s
+280/364 blocks, 1178 s
+308/364 blocks, 1379 s
+336/364 blocks, 1546 s
+364/364 blocks, 1686 s
+read from assets: []; computed interactively: the other years
+saved: (13, 2, 7, 1576, 1847), vegetation pixels 1367117 (47.0%), valid NDVI on vegetation 97.3%
