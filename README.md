@@ -1,7 +1,7 @@
 # ÇORAK: satellite drought detection for Malatya province
 
 Can 30 m Landsat (and Sentinel-2) imagery detect agricultural drought across all of Malatya, Türkiye?
-The ground truth is the climate drought index SPEI-3. A solo project: phase 1 ran 23–27 November 2026; phase 2 (validation, deep learning, web map, report) runs to 18 December 2026.
+The ground truth is the climate drought index SPEI-3. A solo project: phase 1 ran 23–27 November 2026; phase 2 (validation, deep learning, final model, web map, report) runs to 18 December 2026.
 
 - **Target:** SPEI-3 drought class per 0.05° climate cell and month (none > −0.5, mild −0.5 to −1.0, moderate −1.0 to −1.5, severe < −1.5), growing season April–October, 2014–2026.
 - **Baseline:** the Vegetation Health Index (VHI = ½ VCI + ½ TCI) with Kogan's cut-offs 40 / 30 / 20.
@@ -17,6 +17,7 @@ The full specification, every decision and every result, with dates, is in [`doc
 | VHI follows SPEI-3 between seasons | Province seasonal means: r = 0.86 over the training years and 0.83 over all 13 years. Cell-month r = 0.53 |
 | VHI does not separate cells within a month | Within-month r between cells = 0.01. Kogan VHI on the strict test set (test cells × 2021–22): macro F1 0.27, against 0.13 for "always none" |
 | No machine-learning model beats VHI | The pre-registered XGBoost (v1) lost to "always none" on 2021–22 (macro F1 0.11 temporal and 0.10 strict test). In the redesigned v2, leave-one-year-out CV over 11 training years gives VHI with tuned cut-offs 0.30, the best XGBoost model 0.29 and Random Forest 0.28. No candidate passed the pass rule declared in advance, so the test years were not re-scored |
+| The final model does not beat VHI on the test years either (phase 2) | The exploratory ridge model R8 (province plus cell, satellite inputs) reached 0.39 in nested CV against 0.30 for VHI tuned. Scored once on 2021–22, it got macro F1 0.21 temporal and 0.20 strict, against 0.22 / 0.22 for VHI tuned and 0.24 / 0.27 for Kogan VHI. See the [model card](docs/model_card.md) |
 | Sentinel-2 adds nothing | Model B equals the Landsat-only model on the same years (2019+) |
 | SPEI-6 is not a better target | VHI correlates slightly better with SPEI-6 (0.57 vs 0.53), but its classes are matched worse in CV |
 | Per-scene temperature correction | Removes most of the Landsat scene seams in the monthly maps, but does not improve class agreement. Not adopted |
@@ -50,12 +51,18 @@ Every test below was declared in [`docs/spec.md`](docs/spec.md) before its data 
 
 No deep model passed the rule, so no test year was scored.
 
-**Exploratory search (not declared; asked for on 3 Dec):**
-- **What was searched:** 22 configurations in two rounds, all selected by nested leave-one-year-out CV. Each held-out year was predicted by the configuration chosen on the other 10 years.
-- **Round 1, the list fixed in advance:** nested macro F1 **0.372**, against 0.302 for VHI tuned. It was better in 7 of 11 folds, so the rule was not met.
-- **Round 2, designed after round 1:** 0.392, better in 8 of 11 folds, but one of those wins (the wet year 2026) has no skill.
-- **What works:** ridge regressions of SPEI-3 on province-month satellite means with two monthly lags, plus a cell-level term, with class cut-offs tuned out of fold.
-- **Status:** this is a lead of about +0.07 (SE about 0.04). It has not been confirmed on the 2021–22 test years, which have not been scored.
+**Final model (exploratory search, then one test; [model card](docs/model_card.md)):**
+- **How it was found:** an exploratory search, asked for by the user on 3 Dec, ran 31 configurations in three rounds. Each round was declared before it ran, and each held-out year was predicted by the configuration chosen on the other 10 years.
+- **What was chosen:** a rule declared in advance picked **R8**: half a ridge regression of the province-month SPEI-3 on province satellite means (lags 0–2 and the previous season), half a cell-level ridge. Class cut-offs were tuned out of fold.
+- **Freezing and testing:** the model was frozen and committed, then scored **once** on 2021–22.
+
+| Final model R8 | Macro F1 [95% CI] | QWK | VHI tuned | Kogan VHI |
+|---|---|---|---|---|
+| **Temporal test 2021–22 (scored once)** | **0.207** [0.06, 0.33] | 0.100 | 0.215 | 0.242 |
+| **Strict test (test cells × 2021–22)** | **0.197** [0.04, 0.32] | 0.112 | 0.223 | 0.274 |
+| CV, nested estimate of the whole selection | 0.392 (8/11 folds better) | 0.414 | 0.302 | — |
+
+The CV gain (+0.09) **was not confirmed** on the test years. The model is correct in the severe months of June–July 2021. It is wrong in the 2022 carry-over months: the vegetation was still dry while SPEI-3 was wet. In practice it is a province-month classifier: 97% of cells get the month's modal class. It is published as an experimental layer, and VHI stays the reference classification.
 
 ## Products
 
@@ -67,7 +74,12 @@ All products are Cloud-Optimized GeoTIFFs in `outputs/maps/` (about 1.2 GB, not 
 | `vhi_season_YYYY.tif` | Growing-season mean VHI per year (13 maps). The main product |
 | `spei3_YYYY_MM.tif`, `spei6_YYYY_MM.tif` | SPEI-3 / SPEI-6 on the 0.05° climate grid, clipped to the province |
 | `*_class.tif` | SPEI-3 drought classes, monthly and seasonal |
+| `model_YYYY_MM_class.tif`, `model_season_YYYY_class.tif` | Final-model SPEI-3 class (experimental), monthly and seasonal (modal month), 0.05° grid, from `s28_final_model.py product` |
 | `corak_maps.qgz` | QGIS project with every layer grouped and styled, and an OpenStreetMap base map |
+
+The final model's predictions for every cell-month are also in git as `outputs/tables/final_model_predictions.csv.gz`. Columns: score, class, pixel count, and flags for buffer cells and mean-filled inputs. The frozen model itself is `outputs/models/final_model.joblib` and `.json`.
+
+**Web map** (`web/`): a static MapLibre page with VHI, SPEI-3 and model layers (season and month), a per-cell series of VHI, SPEI-3 and soil moisture, plus SPEI-3 and model class strips, and Turkish notes. Build it with `make web` and serve it with `make serve`.
 
 Class rasters carry an embedded colour table, so QGIS and ArcGIS show the drought classes without any style file. A QGIS `.qml` style sits next to every raster.
 
@@ -78,8 +90,12 @@ Quick looks: [`outputs/figures/maps_seasons.png`](outputs/figures/maps_seasons.p
 ## Repository layout
 
 ```
-src/              pipeline scripts s01–s22 and config.py (run from src/)
+src/              pipeline scripts s01–s28 and config.py (run from src/)
+tests/            pytest suite (data-dependent tests skip without data/)
+web/              static web map (build_tiles.py, index.html)
 docs/spec.md      specification and results log
+docs/model_card.md  the final model: use, inputs, evaluation, limits
+docs/rapor/       report chapters (Turkish)
 docs/sunum/       advisor presentation (Turkish) snapshots and figures
 data/aoi/         province boundary (FAO GAUL 2025)
 data/climate/     climate cells, train/test split, SPEI-3/6 labels (cell-month)
@@ -118,7 +134,9 @@ Not in git (rebuilt by the scripts): `data/features/` (pixel-month tables), `dat
 | Phase 2: deep learning | `s25_dl_dataset.py` | Monthly sequences per pixel (D1) and per cell (D2), the same folds and rows as `s15` |
 | | `s26_dl_models.py` | D1 per-pixel GRU and D2 per-cell GRU in the leave-one-year-out CV, with the same pass rule |
 | | `s26b_d3_probe.py`, `s26c_d3_data.py`, `s26d_d3_model.py` | D3 patch CNN: Earth Engine cost probe, 90 m NDVI/LST, leave-one-year-out VHI patches |
-| Web map | `web/build_tiles.py`, `web/index.html` | Static MapLibre map: VHI and SPEI layers, per-cell series, downloads |
+| Phase 2: final model | `s27_search.py` (`run`, `run2`, `run3`) | Exploratory search E: 31 configurations in three declared rounds, nested leave-one-year-out CV |
+| | `s28_final_model.py` (`select`, `freeze`, `test`, `product`) | The declared selection, the frozen model, the single test scoring, and the maps and CSV |
+| Web map | `web/build_tiles.py`, `web/index.html` | Static MapLibre map: VHI, SPEI and model layers, per-cell series, downloads |
 
 ## Running it
 
@@ -127,13 +145,25 @@ Requirements:
 - A Google Earth Engine project with access to the Earth Engine API; set `GEE_PROJECT` in `src/config.py`.
 - On macOS, XGBoost needs OpenMP: `brew install libomp`.
 
+Set up and test (checked from a fresh `git clone` on 4 Dec 2026: 15 tests pass, and 1 data-dependent test is skipped):
+
 ```bash
-python3.12 -m venv .venv && source .venv/bin/activate
-pip install earthengine-api numpy pandas xarray netCDF4 scipy spei scikit-learn xgboost rasterio geopandas shapely matplotlib torch pyproj pillow
+uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r requirements.txt   # or: make setup
+.venv/bin/python -m pytest                                                                    # or: make test
+```
+
+`requirements.txt` pins the direct dependencies. `requirements-lock.txt` is the full environment snapshot.
+
+The pipeline:
+
+```bash
+source .venv/bin/activate
 earthengine authenticate
 cd src
-python s01_aoi.py        # then s02 ... s22 in order; each script says what it writes
+python s01_aoi.py        # then s02 ... s24 in order; each script says what it writes
 ```
+
+Phase 2 and the final model have `make` targets (`make help`): `dl-dataset`, `dl-cv`, `d3`, `search`, `final-select`, `final-product`, `web` and `serve`. The final model's `freeze` and `test` steps refuse to run again, because the test years were used once.
 
 Versions used:
 
@@ -151,6 +181,8 @@ Versions used:
 | geopandas | 1.2.0 |
 | matplotlib | 3.11.2 |
 | torch | 2.15.0 |
+| joblib | 1.6.0 |
+| pytest | 9.2.0 |
 
 Earth Engine Community tier note: the full run used up the 150 EECU-hour monthly quota. `s18_maps.py` therefore fetches the maps in small blocks with retries instead of batch exports.
 
