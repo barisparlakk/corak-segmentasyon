@@ -1387,6 +1387,11 @@ The user asked (4 Dec) for every route to be tried, using parallel subagents, wi
 - **Selection:** nested over {R8, DR1, DR2}. Each configuration's own leave-one-year-out score is also reported.
 - **Pass rule:** against VHI tuned. Reference check asserted.
 
+**D code review, before the run (Fri 4 Dec):**
+- **Selftest:** 13 of 13 checks pass. With every pixel included, the rebuilt columns equal `s27`'s. The mask equals the `s11` rainfed/pasture stratum (11,146 of 13,529 non-buffer pixels). R8 reproduces E2 in every fold (0.4225).
+- **Disclosure:** `irrigated_proxy` uses each pixel's July–August NDVI over the training years, including the outer fold's year. This is unlabelled satellite data, the same disclosure as for VCI/TCI.
+- **Interpretation:** a tie in the inner selection goes to R8.
+
 ### Track H: antecedent climate, a hybrid that is NOT satellite-only (`s34_hybrid.py`; 11 Landsat folds; exploratory, never the main model)
 **Antecedent inputs end at t−3 or earlier**, so they share no month with the SPEI-3 window t−2..t:
 - SPEI-12 at t−3 (covering t−14..t−3);
@@ -1402,3 +1407,13 @@ The user asked (4 Dec) for every route to be tried, using parallel subagents, wi
 - **H0, climate persistence:** SPEI-3 at t−3 with three cut-offs tuned on the fit years.
 
 **Pass rule** against the best of these five. Labelled "hybrid: uses climate inputs that share the data source of the label (CHIRPS, ERA5-Land)".
+
+**H code review, before the run (Fri 4 Dec):**
+- **Selftest:** 17 of 17 checks pass. Every antecedent column uses only months at t−3 or earlier, and garbling climate from a given month leaves all earlier rows unchanged. H1 with no antecedent inputs equals R8. H0 recovers synthetic cut-offs.
+- **Disclosures:**
+  - the fit rows of year y+1 carry SPEI-12 windows that cover the held-out year's climate. These are inputs, not labels.
+  - Both 1991–2020 reference periods include 2014–2020.
+- **Interpretations:**
+  - the province antecedent mean is unweighted over the 547 non-buffer cells;
+  - the cell ridges also take the province antecedents, mirroring R6;
+  - the best-of-five reference is the one with the highest mean, and wins are counted against it.
