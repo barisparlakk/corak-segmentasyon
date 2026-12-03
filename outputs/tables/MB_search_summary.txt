@@ -1,0 +1,52 @@
+Track A round 2 (s36_modis_vhi_search.py run; docs/spec.md): nested leave-one-year-out selection over ['MB1', 'MB2', 'MB3', 'MB4', 'MB5', 'MB6'] on MODIS full VHI inputs (VHI_clip, VCI, TCI, NDVI_z, LST_TOA_z), stable-overpass years. EXPLORATORY (reuses Track A folds, so optimistic).
+rows: 56244 cell-months = training cells x 19 training years (2001-2021; 2004/2010 and 2000/2022-2026 absent, asserted), n_all >= 20
+
+ year selected  inner_macro_F1  macro_F1    QWK  always none  calendar  VHI Kogan  VHI tuned  near_all_none
+ 2001      MB2           0.385     0.258  0.437        0.272     0.272      0.247      0.247          False
+ 2002      MB4           0.361     0.278  0.000        1.000     1.000      0.229      0.225           True
+ 2003      MB5           0.390     0.276 -0.149        0.306     0.306      0.185      0.162          False
+ 2005      MB4           0.353     0.497  0.000        0.497     0.497      0.222      0.193           True
+ 2006      MB2           0.356     0.294  0.401        0.181     0.181      0.353      0.343          False
+ 2007      MB1           0.367     0.280  0.311        0.269     0.269      0.246      0.222          False
+ 2008      MB4           0.384     0.427  0.591        0.160     0.160      0.335      0.315          False
+ 2009      MB3           0.371     0.317  0.003        0.314     0.314      0.284      0.262          False
+ 2011      MB6           0.404     0.478  0.000        0.478     0.478      0.481      0.485           True
+ 2012      MB2           0.383     0.341  0.152        0.190     0.190      0.201      0.201          False
+ 2013      MB2           0.368     0.263  0.000        0.263     0.263      0.246      0.365          False
+ 2014      MB2           0.395     0.247  0.265        0.150     0.150      0.292      0.298          False
+ 2015      MB4           0.369     0.359  0.762        0.305     0.305      0.241      0.233          False
+ 2016      MB2           0.404     0.260  0.488        0.153     0.153      0.242      0.197          False
+ 2017      MB4           0.360     0.527  0.835        0.137     0.137      0.415      0.370          False
+ 2018      MB5           0.368     0.371  0.671        0.195     0.195      0.292      0.273          False
+ 2019      MB4           0.397     0.317  0.472        0.208     0.208      0.320      0.329          False
+ 2020      MB4           0.365     0.518  0.830        0.195     0.195      0.401      0.365          False
+ 2021      MB1           0.368     0.567  0.814        0.092     0.092      0.336      0.336          False
+
+nested procedure: mean macro F1 0.362 (SD 0.107), QWK 0.362
+reference means: always none 0.282, calendar 0.282, VHI Kogan 0.293, VHI tuned 0.285
+best reference: VHI Kogan 0.293; difference +0.069
+wins (strictly better) vs VHI Kogan: 13/16 folds that are not near-all-none (2002, 2005, 2011 excluded from this count only); 15/19 over all folds
+declared pass rule (>= best reference + 0.03 and >= 2/3 of the 16 win folds): PASSED
+
+each configuration's own outer LOYO score (optimistic if the best is picked after the fact):
+        macro_F1    QWK
+config                 
+MB1        0.343  0.279
+MB2        0.350  0.250
+MB3        0.369  0.274
+MB4        0.369  0.408
+MB5        0.369  0.271
+MB6        0.354  0.271
+
+references (same rows and folds):
+                  macro_F1    QWK
+config                           
+ref: VHI Kogan       0.293  0.193
+ref: VHI tuned       0.285  0.187
+ref: always none     0.282  0.000
+ref: calendar        0.282  0.000
+
+selected per fold: {'MB4': 7, 'MB2': 6, 'MB5': 2, 'MB1': 2, 'MB3': 1, 'MB6': 1}
+configuration frozen if passed (best own 19-fold LOYO mean, first listed on a tie): MB5
+run time 5.4 min (2026-12-04 02:44), n_jobs 4
+Test years are NOT scored here.

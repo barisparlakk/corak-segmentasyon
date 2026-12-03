@@ -1,0 +1,82 @@
+inputs ready: 48035 cell-months (33642 training), 30 features (2 s)
+frames and histograms ready (1 s); 56244 rows
+inputs ready: 48035 cell-months (33642 training), 30 features (2 s)
+inputs ready: 48035 cell-months (33642 training), 30 features (2 s)
+inputs ready: 48035 cell-months (33642 training), 30 features (2 s)
+inputs ready: 48035 cell-months (33642 training), 30 features (2 s)
+/Users/barisparlak/Desktop/corak/.venv/lib/python3.12/site-packages/sklearn/utils/_param_validation.py:218: UndefinedMetricWarning: `y1`, `y2` and `labels` have only one label in common. `cohen_kappa_score` is undefined and set to the value defined by the the `replace_undefined_by` param, which is set to nan.
+  return func(*args, **kwargs)
+/Users/barisparlak/Desktop/corak/.venv/lib/python3.12/site-packages/sklearn/utils/_param_validation.py:218: UndefinedMetricWarning: `y1`, `y2` and `labels` have only one label in common. `cohen_kappa_score` is undefined and set to the value defined by the the `replace_undefined_by` param, which is set to nan.
+  return func(*args, **kwargs)
+  outer 2001: inner MB1 0.356, MB2 0.385, MB3 0.362, MB4 0.378, MB5 0.369, MB6 0.368 -> MB2 0.258; refs always none 0.272, calendar 0.272, VHI Kogan 0.247, VHI tuned 0.247  (64 s)
+  outer 2002: inner MB1 0.341, MB2 0.341, MB3 0.351, MB4 0.361, MB5 0.357, MB6 0.344 -> MB4 0.278; refs always none 1.000, calendar 1.000, VHI Kogan 0.229, VHI tuned 0.225  (64 s)
+  outer 2003: inner MB1 0.372, MB2 0.344, MB3 0.357, MB4 0.363, MB5 0.390, MB6 0.384 -> MB5 0.276; refs always none 0.306, calendar 0.306, VHI Kogan 0.185, VHI tuned 0.162  (65 s)
+  outer 2005: inner MB1 0.350, MB2 0.349, MB3 0.352, MB4 0.353, MB5 0.347, MB6 0.343 -> MB4 0.497; refs always none 0.497, calendar 0.497, VHI Kogan 0.222, VHI tuned 0.193  (64 s)
+  outer 2006: inner MB1 0.351, MB2 0.356, MB3 0.350, MB4 0.353, MB5 0.350, MB6 0.341 -> MB2 0.294; refs always none 0.181, calendar 0.181, VHI Kogan 0.353, VHI tuned 0.343  (66 s)
+  outer 2007: inner MB1 0.367, MB2 0.365, MB3 0.357, MB4 0.360, MB5 0.359, MB6 0.365 -> MB1 0.280; refs always none 0.269, calendar 0.269, VHI Kogan 0.246, VHI tuned 0.222  (66 s)
+  outer 2008: inner MB1 0.355, MB2 0.370, MB3 0.378, MB4 0.384, MB5 0.373, MB6 0.356 -> MB4 0.427; refs always none 0.160, calendar 0.160, VHI Kogan 0.335, VHI tuned 0.315  (66 s)
+  outer 2009: inner MB1 0.369, MB2 0.355, MB3 0.371, MB4 0.355, MB5 0.365, MB6 0.359 -> MB3 0.317; refs always none 0.314, calendar 0.314, VHI Kogan 0.284, VHI tuned 0.262  (66 s)
+  outer 2011: inner MB1 0.378, MB2 0.332, MB3 0.384, MB4 0.347, MB5 0.389, MB6 0.404 -> MB6 0.478; refs always none 0.478, calendar 0.478, VHI Kogan 0.481, VHI tuned 0.485  (66 s)
+  outer 2012: inner MB1 0.352, MB2 0.383, MB3 0.350, MB4 0.366, MB5 0.347, MB6 0.343 -> MB2 0.341; refs always none 0.190, calendar 0.190, VHI Kogan 0.201, VHI tuned 0.201  (66 s)
+  outer 2013: inner MB1 0.359, MB2 0.368, MB3 0.360, MB4 0.367, MB5 0.357, MB6 0.357 -> MB2 0.263; refs always none 0.263, calendar 0.263, VHI Kogan 0.246, VHI tuned 0.365  (66 s)
+  outer 2014: inner MB1 0.352, MB2 0.395, MB3 0.366, MB4 0.334, MB5 0.364, MB6 0.360 -> MB2 0.247; refs always none 0.150, calendar 0.150, VHI Kogan 0.292, VHI tuned 0.298  (66 s)
+  outer 2015: inner MB1 0.349, MB2 0.350, MB3 0.349, MB4 0.369, MB5 0.347, MB6 0.345 -> MB4 0.359; refs always none 0.305, calendar 0.305, VHI Kogan 0.241, VHI tuned 0.233  (66 s)
+  outer 2016: inner MB1 0.363, MB2 0.404, MB3 0.370, MB4 0.359, MB5 0.356, MB6 0.356 -> MB2 0.260; refs always none 0.153, calendar 0.153, VHI Kogan 0.242, VHI tuned 0.197  (66 s)
+  outer 2017: inner MB1 0.352, MB2 0.356, MB3 0.343, MB4 0.360, MB5 0.338, MB6 0.331 -> MB4 0.527; refs always none 0.137, calendar 0.137, VHI Kogan 0.415, VHI tuned 0.370  (66 s)
+  outer 2018: inner MB1 0.340, MB2 0.353, MB3 0.363, MB4 0.363, MB5 0.368, MB6 0.357 -> MB5 0.371; refs always none 0.195, calendar 0.195, VHI Kogan 0.292, VHI tuned 0.273  (66 s)
+  outer 2019: inner MB1 0.356, MB2 0.367, MB3 0.366, MB4 0.397, MB5 0.366, MB6 0.357 -> MB4 0.317; refs always none 0.208, calendar 0.208, VHI Kogan 0.320, VHI tuned 0.329  (56 s)
+  outer 2020: inner MB1 0.339, MB2 0.360, MB3 0.346, MB4 0.365, MB5 0.341, MB6 0.336 -> MB4 0.518; refs always none 0.195, calendar 0.195, VHI Kogan 0.401, VHI tuned 0.365  (56 s)
+  outer 2021: inner MB1 0.368, MB2 0.345, MB3 0.327, MB4 0.355, MB5 0.336, MB6 0.360 -> MB1 0.567; refs always none 0.092, calendar 0.092, VHI Kogan 0.336, VHI tuned 0.336  (56 s)
+Track A round 2 (s36_modis_vhi_search.py run; docs/spec.md): nested leave-one-year-out selection over ['MB1', 'MB2', 'MB3', 'MB4', 'MB5', 'MB6'] on MODIS full VHI inputs (VHI_clip, VCI, TCI, NDVI_z, LST_TOA_z), stable-overpass years. EXPLORATORY (reuses Track A folds, so optimistic).
+rows: 56244 cell-months = training cells x 19 training years (2001-2021; 2004/2010 and 2000/2022-2026 absent, asserted), n_all >= 20
+
+ year selected  inner_macro_F1  macro_F1    QWK  always none  calendar  VHI Kogan  VHI tuned  near_all_none
+ 2001      MB2           0.385     0.258  0.437        0.272     0.272      0.247      0.247          False
+ 2002      MB4           0.361     0.278  0.000        1.000     1.000      0.229      0.225           True
+ 2003      MB5           0.390     0.276 -0.149        0.306     0.306      0.185      0.162          False
+ 2005      MB4           0.353     0.497  0.000        0.497     0.497      0.222      0.193           True
+ 2006      MB2           0.356     0.294  0.401        0.181     0.181      0.353      0.343          False
+ 2007      MB1           0.367     0.280  0.311        0.269     0.269      0.246      0.222          False
+ 2008      MB4           0.384     0.427  0.591        0.160     0.160      0.335      0.315          False
+ 2009      MB3           0.371     0.317  0.003        0.314     0.314      0.284      0.262          False
+ 2011      MB6           0.404     0.478  0.000        0.478     0.478      0.481      0.485           True
+ 2012      MB2           0.383     0.341  0.152        0.190     0.190      0.201      0.201          False
+ 2013      MB2           0.368     0.263  0.000        0.263     0.263      0.246      0.365          False
+ 2014      MB2           0.395     0.247  0.265        0.150     0.150      0.292      0.298          False
+ 2015      MB4           0.369     0.359  0.762        0.305     0.305      0.241      0.233          False
+ 2016      MB2           0.404     0.260  0.488        0.153     0.153      0.242      0.197          False
+ 2017      MB4           0.360     0.527  0.835        0.137     0.137      0.415      0.370          False
+ 2018      MB5           0.368     0.371  0.671        0.195     0.195      0.292      0.273          False
+ 2019      MB4           0.397     0.317  0.472        0.208     0.208      0.320      0.329          False
+ 2020      MB4           0.365     0.518  0.830        0.195     0.195      0.401      0.365          False
+ 2021      MB1           0.368     0.567  0.814        0.092     0.092      0.336      0.336          False
+
+nested procedure: mean macro F1 0.362 (SD 0.107), QWK 0.362
+reference means: always none 0.282, calendar 0.282, VHI Kogan 0.293, VHI tuned 0.285
+best reference: VHI Kogan 0.293; difference +0.069
+wins (strictly better) vs VHI Kogan: 13/16 folds that are not near-all-none (2002, 2005, 2011 excluded from this count only); 15/19 over all folds
+declared pass rule (>= best reference + 0.03 and >= 2/3 of the 16 win folds): PASSED
+
+each configuration's own outer LOYO score (optimistic if the best is picked after the fact):
+        macro_F1    QWK
+config                 
+MB1        0.343  0.279
+MB2        0.350  0.250
+MB3        0.369  0.274
+MB4        0.369  0.408
+MB5        0.369  0.271
+MB6        0.354  0.271
+
+references (same rows and folds):
+                  macro_F1    QWK
+config                           
+ref: VHI Kogan       0.293  0.193
+ref: VHI tuned       0.285  0.187
+ref: always none     0.282  0.000
+ref: calendar        0.282  0.000
+
+selected per fold: {'MB4': 7, 'MB2': 6, 'MB5': 2, 'MB1': 2, 'MB3': 1, 'MB6': 1}
+configuration frozen if passed (best own 19-fold LOYO mean, first listed on a tie): MB5
+run time 5.4 min (2026-12-04 02:44), n_jobs 4
+Test years are NOT scored here.
+
