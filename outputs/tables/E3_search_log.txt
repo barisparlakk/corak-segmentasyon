@@ -1,0 +1,46 @@
+inputs ready: 48035 cell-months (33642 training), 30 features (2 s)
+references: 4 rules x 11 folds equal A_v2_cv_folds.csv
+  outer 2014: selected T6 (inner 0.350) -> 0.351 vs VHI tuned 0.289  (23 s)
+  outer 2015: selected T8 (inner 0.373) -> 0.614 vs VHI tuned 0.306  (23 s)
+  outer 2016: selected T8 (inner 0.392) -> 0.430 vs VHI tuned 0.311  (23 s)
+  outer 2017: selected T9 (inner 0.310) -> 0.642 vs VHI tuned 0.352  (23 s)
+  outer 2018: selected T9 (inner 0.380) -> 0.323 vs VHI tuned 0.230  (23 s)
+  outer 2019: selected T9 (inner 0.400) -> 0.178 vs VHI tuned 0.275  (23 s)
+  outer 2020: selected T8 (inner 0.400) -> 0.580 vs VHI tuned 0.359  (23 s)
+  outer 2023: selected T5 (inner 0.397) -> 0.207 vs VHI tuned 0.255  (23 s)
+  outer 2024: selected T8 (inner 0.400) -> 0.403 vs VHI tuned 0.365  (23 s)
+  outer 2025: selected T8 (inner 0.387) -> 0.506 vs VHI tuned 0.336  (23 s)
+  outer 2026: selected T2 (inner 0.354) -> 0.455 vs VHI tuned 0.241  (23 s)
+Exploratory search E3 (s27_search.py run3): nested leave-one-year-out selection over 9 configurations
+
+ year selected  inner_macro_F1  macro_F1    QWK  VHI_tuned
+ 2014       T6           0.350     0.351  0.369      0.289
+ 2015       T8           0.373     0.614  0.724      0.306
+ 2016       T8           0.392     0.430  0.605      0.311
+ 2017       T9           0.310     0.642  0.908      0.352
+ 2018       T9           0.380     0.323  0.201      0.230
+ 2019       T9           0.400     0.178 -0.241      0.275
+ 2020       T8           0.400     0.580  0.910      0.359
+ 2023       T5           0.397     0.207  0.000      0.255
+ 2024       T8           0.400     0.403  0.383      0.365
+ 2025       T8           0.387     0.506  0.730      0.336
+ 2026       T2           0.354     0.455  0.004      0.241
+
+nested procedure: mean macro F1 0.426 (SD 0.155), QWK 0.418; VHI tuned 0.302; better in 9/11 folds
+declared pass rule (>= +0.03 and >= 2/3 of folds): PASSED
+
+each configuration's own outer score (optimistic if the best is picked after the fact):
+        macro_F1    QWK
+config                 
+T8         0.423  0.428
+T9         0.409  0.419
+T4         0.352  0.401
+T6         0.352  0.400
+T5         0.350  0.398
+T1         0.319  0.327
+T2         0.305  0.289
+T3         0.285  0.276
+T7         0.275  0.230
+
+control T8 = R8: own outer mean 0.4225 vs round 2 0.4225; identical in every fold: True
+round 3 was designed after rounds 1-2 (its scores are optimistic); test years are NOT scored here

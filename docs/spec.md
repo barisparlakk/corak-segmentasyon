@@ -1146,3 +1146,15 @@ Outputs: `outputs/tables/E3_search_*.csv`.
 - **Also reported:** a per-month table for 2021 and 2022, with the province-mean true and predicted SPEI-3 and the accuracy.
 - **Reporting:** the result is reported as it comes. Nothing about the model changes after it.
 - **The cell-month scoring unit** is the D2 one: the class is predicted per cell-month, on the same cell-months the VHI rules are scored on.
+
+### E round 3 result (run once, Fri 4 Dec 00:10; `outputs/tables/E3_search_*`)
+- **Checks:** the four references were recomputed on the pixel rows and equal `A_v2_cv_folds.csv` in all 11 folds. The control T8 reproduces round 2's R8 in every fold (own outer mean 0.4225).
+- **Nested selection over T1–T9:** mean macro F1 0.426 (SD 0.155), QWK 0.418, better than VHI tuned (0.302) in 9/11 folds. Six of the 11 outer folds picked the control T8 or the blend T9 that contains R6. Round 3 was designed after rounds 1–2, so this number is optimistic by an unknown amount.
+- **Own outer scores:** T8 0.423, T9 0.409, T4/T6 0.352, T5 0.350, T1 0.319, T2 0.305, T3 0.285, T7 0.275.
+- **What did not help:**
+  - the cell-anomaly two-part models (T4–T6) and their smoothing;
+  - the logistic regression (T1);
+  - province lags 3–5 (T2);
+  - α chosen by inner CV (T3, T7).
+  None of them beats R8. The cell term helps as a plain cell ridge (R6, in R8), not as an anomaly model.
+- **Viewed while writing the test code** (before any model score on the test years): `baseline_scores.csv`, the Phase 1 VHI test scores, which were published in Phase 1. No 2021–22 label was read, and the selection is mechanical, so this cannot change it.
