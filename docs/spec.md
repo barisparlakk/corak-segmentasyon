@@ -987,3 +987,24 @@ No network was trained and no label was used as an input.
   - D2 is steadier but never far above VHI.
   - Both deep models also score below the v2 XGBoost C1 (0.290).
 - **What this means:** a sequence model over the season, per pixel or per cell, does not recover the cell-month SPEI-3 class better than the VHI threshold rule. This matches the Phase 1 conclusion that the limit is the label, not the learner. D1's QWK equals VHI tuned's (0.224), so its errors are no further off on the ordinal scale, but its class-level F1 is lower.
+
+### D3 data and checks (Thu 3 Dec; `s26c_d3_data.py`, `s26d_d3_model.py`)
+**How the data was pulled:**
+- The 13 yearly batch exports ran one at a time, at about 40 minutes per year, so the whole pull would have taken about 8.5 hours.
+- They were cancelled. The 2014 export had used 0.5 EECU-hours and was cancelled while running.
+- The same images, `s17` composites aggregated to 90 m, were instead computed interactively with `computePixels`: one request per month and quarter of the grid, 8 in parallel, 364 requests in 28 minutes.
+- The method is unchanged. Only the way the images are requested changed. Interactive requests report no EECU figure, but the batch probe implies about 13 EECU-hours for all 91 months.
+
+**Data checks, inputs only:**
+- 47% of the 90 m grid is vegetation, and 97.3% of vegetation pixel-months have valid NDVI and LST.
+- On vegetation, NDVI ranges 0.12–0.70 and LST 14.6–48.7 °C (1st–99th percentiles).
+- Exact zeros occur only off the vegetation mask, which D3 does not use.
+- **Patch VHI against the D1 sample pixels** (fold 2018, 3,148 cell-months, inputs only): r = 0.975 between a patch's mean VHI and the mean `VHI_clip` of the cell's 30 m sample pixels. Both means are 48.6. The 90 m leave-one-year-out VHI therefore reproduces the point-based VHI.
+- In the patches, 76.6% of pixels are vegetation, and about 72% of the pixels in held-out patches are valid.
+
+**Before the run:**
+- The self-test passed. The VHI formula was checked on known values, together with the rule that fewer than 5 reference years give NaN. A planted square of a class-specific VHI level at a random position was learned (macro F1 1.00).
+  - The first planted pattern, a square in a class-specific quarter of the patch, was not learned (F1 0.10). That is expected: global average pooling discards position. The test was changed to a pattern the declared model can see. The model itself was not changed.
+- A random-label smoke test ran end to end.
+- **Device:** training runs on the M2's GPU (MPS): 0.26 ms per patch, against 0.72 on the CPU, timed on random tensors. Results on MPS are not bit-for-bit reproducible.
+- The code was committed (`bbfbcd9`) before the run.
