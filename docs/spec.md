@@ -1158,3 +1158,15 @@ Outputs: `outputs/tables/E3_search_*.csv`.
   - α chosen by inner CV (T3, T7).
   None of them beats R8. The cell term helps as a plain cell ridge (R6, in R8), not as an anomaly model.
 - **Viewed while writing the test code** (before any model score on the test years): `baseline_scores.csv`, the Phase 1 VHI test scores, which were published in Phase 1. No 2021–22 label was read, and the selection is mechanical, so this cannot change it.
+
+### Final model: selection and freeze (Thu 3 Dec 23:47; commits 441d655, 3a13081)
+- **Selection** (`s28_final_model.py select`):
+  - The declared rule picks **R8**, the province ridge R2 plus the cell ridge R6, each with weight 0.5. Its own leave-one-year-out macro F1 is 0.4225 (QWK 0.428).
+  - T8 has the identical score; R8 is listed first, so the tie goes to it.
+  - This own score is optimistic, because R8 is the best of 31 configurations.
+- **Honest estimate:** nested selection over all 31 configurations gives macro F1 **0.392** (SD 0.134) and QWK 0.414, against VHI tuned at 0.302 and QWK 0.224. It is better in 8/11 folds. The paired difference is +0.091 (SE 0.034).
+- **Freeze** (`s28_final_model.py freeze`):
+  - **Fit:** the model is fitted on all 33,642 training cell-months (11 years). The cut-offs come from leave-one-year-out out-of-fold scores: SPEI-3 −1.060, −0.871, −0.547.
+  - **Inputs:** the 35 features are satellite only. An asserted check finds none of the forbidden inputs.
+  - **Check:** the explicit frozen parts reproduce `s27.model_pred("R8")` to 1e-9.
+  - **Saved:** `outputs/models/final_model.joblib` and `.json`. The test-row predictions are written without labels to `outputs/tables/final_test_predictions.csv`. All of this is committed before the test scoring.
