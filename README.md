@@ -23,6 +23,10 @@ The full specification, every decision and every result, with dates, is in [`doc
 
 The main conclusion is that the limit is the label: a 5 km climate index compared with 30 m vegetation. It is not the model. At the seasonal scale, VHI is a usable drought signal. Within a month, it does not reproduce SPEI-3's cell-to-cell pattern.
 
+**Known effects** (checked, see the spec):
+- **April 2025 frost:** it lowered tree greenness in April–May 2025, which looks like drought in VHI.
+- **February 2023 earthquakes:** no lasting vegetation change shows at the sample pixels.
+
 ## Phase 2 results (29 Nov – 3 Dec 2026)
 
 Every test below was declared in [`docs/spec.md`](docs/spec.md) before its data was seen, and run once.
@@ -52,10 +56,6 @@ No deep model passed the rule, so no test year was scored.
 - **Round 2, designed after round 1:** 0.392, better in 8 of 11 folds, but one of those wins (the wet year 2026) has no skill.
 - **What works:** ridge regressions of SPEI-3 on province-month satellite means with two monthly lags, plus a cell-level term, with class cut-offs tuned out of fold.
 - **Status:** this is a lead of about +0.07 (SE about 0.04). It has not been confirmed on the 2021–22 test years, which have not been scored.
-
-**Known effects** (checked, see the spec):
-- **April 2025 frost:** it lowered tree greenness in April–May 2025, which looks like drought in VHI.
-- **February 2023 earthquakes:** no lasting vegetation change shows at the sample pixels.
 
 ## Products
 
