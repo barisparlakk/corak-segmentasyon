@@ -98,7 +98,7 @@ Bu yüzden 2021–22 test yılları bu modellerin hiçbiri için puanlanmadı. K
 2. **Taşınma:** kurak bir yılın ardından gelen yağışlı mevsim kurak görünür (2022).
 3. **Sulama:** sulanan bahçe ve tarlalar meteorolojik kuraklıkta da yeşil kalır.
 4. **Nisan 2025 zirai donu:** meyve ağaçlarındaki zarar VHI'yı düşürdü. Model 2025 mevsimini tamamen "şiddetli" olarak gösteriyor.
-5. **`s02` sıcaklık yumuşatması:** etiketler düzeltilmiş sıcaklıklarla yeniden üretildi. Sınıfların %92,1'i değişmedi.
+5. **`s02` sıcaklık yumuşatması:** modelin eğitildiği ve test edildiği etiketler, mekânsal olarak yumuşatılmış ERA5-Land sıcaklıklarından üretildi. Yerel sıcaklıklarla yeniden üretilen etiketler yalnızca duyarlılık denetiminde kullanıldı: SPEI-3 r = 0,995 ve sınıfların %92,1'i aynı. Nihai model yerel etiketlerle yeniden puanlanmadı.
 6. **Kısa kayıt:** veri 13 mevsim, test ise 14 yıl-ay. Aynı 11 yıl üzerinde 31 yapılandırma denendiği için ÇD kazancının bir kısmı gürültü üzerinde seçimdir; bu payın büyüklüğü bilinmiyor.
 
 **Sonuç:** projenin referans kuraklık sınıflaması Kogan eşikli VHI olarak kalıyor. Nihai model ÇD'de en iyi modeldir, ama test yıllarında VHI'yı geçmedi. Bu yüzden deneysel bir katman olarak sunuluyor. Asıl bulgu değişmedi: sınır modelde değil, etikette. Uydu verisi kuraklığın ne zaman olduğunu il genelinde yakalıyor, ama aynı ay içinde hücreler arasındaki SPEI-3 desenini yeniden üretmiyor.

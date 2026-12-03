@@ -287,7 +287,8 @@ elif MODE == "product":
     assert len(T) == 14393 and np.allclose(T.score, T.model_score, atol=1e-9) and (T.pred == T.model_class).all()
     R["scored_unit"] = R.npix >= 5                                # the s13/D2 scoring unit
     R[["cell_id", "year", "month", "npix", "scored_unit", "buffer_cell", "filled_inputs", "model_score",
-       "model_class"]].to_csv(TAB / "final_model_predictions.csv.gz", index=False, float_format="%.4f")
+       "model_class"]].to_csv(TAB / "final_model_predictions.csv.gz", index=False, float_format="%.4f",
+                                         compression={"method": "gzip", "mtime": 0})   # byte-identical reruns
 
     # maps on the 0.05 degree grid of the SPEI-3 class maps
     with rasterio.open(MAPS / "spei3_2021_07_class.tif") as ds:

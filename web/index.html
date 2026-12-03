@@ -130,7 +130,8 @@ function show() {
   el.innerHTML = COG_BASE
     ? files.map(([n, t]) => `<a href="${COG_BASE}${n}.tif">${n}.tif</a> (${t}) · <a href="${COG_BASE}${n}.qml">.qml</a>`).join("<br>")
     : files.map(([n, t]) => `<code>outputs/maps/${n}.tif</code> (${t})`).join("<br>")
-      + `<br>Cloud‑Optimized GeoTIFF; yanında aynı adlı <code>.qml</code> stili. Hepsi QGIS’te <code>corak_maps.qgz</code> ile açılır.`;
+      + `<br>Cloud‑Optimized GeoTIFF; yanında aynı adlı <code>.qml</code> stili.`
+      + (state.v === "model" ? " QGIS’te doğrudan açılır (renk tablosu gömülü)." : " Hepsi QGIS’te <code>corak_maps.qgz</code> ile açılır.");
 }
 
 function findIndex(ls, d) {

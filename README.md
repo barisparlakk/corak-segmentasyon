@@ -163,7 +163,7 @@ cd src
 python s01_aoi.py        # then s02 ... s24 in order; each script says what it writes
 ```
 
-Phase 2 and the final model have `make` targets (`make help`): `dl-dataset`, `dl-cv`, `d3`, `search`, `final-select`, `final-product`, `web` and `serve`. The final model's `freeze` and `test` steps refuse to run again, because the test years were used once.
+`make help` lists the targets: `setup`, `test`, `selftest`, `dl-dataset`, `final-select`, `final-product`, `web` and `serve`. The declared single runs (the D1–D3 CV, search rounds 1–3, and the final model's `freeze` and `test`) are not targets: each ran once, and `freeze` and `test` refuse to run again.
 
 Versions used:
 

@@ -1212,7 +1212,7 @@ All three fitted the same data with the same deterministic code: same cut-offs, 
   - `outputs/tables/final_model_predictions.csv.gz`.
 - **Model score:** the predicted SPEI-3, shrunk towards the mean by ridge and averaging. It is published as a model score in the CSV only, not drawn on the SPEI-3 axis.
 
-### Final model: web layer, engineering, documents (Fri 4 Dec, 00:00–00:40)
+### Final model: web layer, engineering, documents (Thu 3 Dec 23:50 – Fri 4 Dec 00:05; commits 4f0ced7–f999b29)
 - **Web map:**
   - **New layer:** "Model tahmini (deneysel)", by season and by month. Its legend uses the SPEI-3 class ranges, and a note gives the CV and test scores and the limits.
   - **Cell chart:** two class strips per month, SPEI-3 and the model.
@@ -1231,3 +1231,6 @@ All three fitted the same data with the same deterministic code: same cut-offs, 
   - **Fresh clone:** `git clone`, `uv venv --python 3.12`, `uv pip install -r requirements.txt`, then pytest. Result: 15 passed, and 1 data test skipped (data is not in git).
 - **Documents:** `docs/model_card.md`, `docs/rapor/07_nihai_model.md`, the README (final-model row and section, products, setup) and the plan.
 - **Exploratory status:** "PASSED" in `E3_search_summary.txt` / `E3_decision.json` applies the CV pass rule to an exploratory round. It was never a confirmation, and the single test did not confirm it.
+- **Reference checks in rounds 1–2:** only round 3 recomputed the four references; rounds 1–2 asserted the row count and read VHI tuned from `A_v2_cv_folds.csv`. Round 3's check, on the same rows and folds, together with the control T8 = R8 identical in every fold, covers them.
+- **Correction (00:10):** the first model card and report chapter 7 said the model uses native-temperature labels. That was wrong: it uses the original `labels_cell_month.csv`, and the native labels were a sensitivity check only. Both documents are corrected.
+- **Makefile:** it has no targets for the declared single runs (`s26 run`, `s26d run`, `s27 run/run2/run3`, `s28 freeze/test`). Re-running them would overwrite the committed result tables; `s27`'s stop time would also cut the search short after 08:00 on 4 Dec. Nor does it run the Earth Engine steps, which use quota.

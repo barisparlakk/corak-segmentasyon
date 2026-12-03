@@ -10,7 +10,7 @@
 | Same set: VHI with tuned cut-offs / Kogan VHI 40-30-20 | 0.215 / 0.242 | 0.001 / 0.023 |
 | **Test years, strict test set (test cells × 2021–22)** | **0.197** [0.043, 0.322] | 0.112 [−0.377, 0.514] |
 | Same set: VHI tuned / Kogan VHI | 0.223 / 0.274 | 0.103 / 0.132 |
-| Cross-validation: nested estimate of the whole selection (11 leave-one-year-out folds) | 0.392 (better than VHI tuned in 8/11 folds) | 0.414 |
+| Cross-validation: nested estimate of the whole selection (11 leave-one-year-out folds) | 0.392 (fold SD 0.134; better than VHI tuned in 8/11 folds; paired difference +0.091, SE 0.034) | 0.414 |
 | Cross-validation: VHI tuned, same folds | 0.302 | 0.224 |
 | Cross-validation: the model's own leave-one-year-out score (optimistic, best of 31) | 0.423 | 0.428 |
 
@@ -44,11 +44,13 @@
 ## Training data
 - **Rows:** 33,642 training cell-months: training cells × the training years 2014–2020 and 2023–2026, with at least 5 valid vegetation pixels. These are the same rows as the VHI baselines in `s13_eval.py`.
 - **Not used for fitting:** the test years 2021–22 and the spatial test cells.
-- **Label table:** `data/climate/labels_cell_month.csv`, the version with the `s02` temperature fix (see the limits).
+- **Label table:** `data/climate/labels_cell_month.csv`, the original labels. They were built from spatially smoothed ERA5-Land temperatures; see the limits.
 
 ## Evaluation
 - **Scoring unit:** the `s13` cell-month (majority vote, at least 5 pixels). Metrics are macro F1 over the classes present and quadratic weighted kappa. The bootstrap resamples whole year-months (1,000 draws).
-- **Cross-validation:** leave-one-year-out over the 11 training years, with the same folds as every Phase 1 and Phase 2 model. Each CV run recomputed the four references (always none, calendar, VHI Kogan, VHI tuned) and asserted them against `A_v2_cv_folds.csv`.
+- **Cross-validation:** leave-one-year-out over the 11 training years, with the same folds and rows as every Phase 1 and Phase 2 model.
+  - **Round 3** recomputed the four references (always none, calendar, VHI Kogan, VHI tuned) on the pixel rows and asserted them against `A_v2_cv_folds.csv`.
+  - **Rounds 1–2** read VHI tuned from that file and asserted only the row count (33,642). Round 3's control T8 reproduced round 2's R8 in every fold, which ties them to the same rows and folds.
 - **Honest CV number:** 0.392 is the nested estimate. For each held-out year, the configuration with the best inner score among all 31 is chosen on the other 10 years, and that choice is scored on the held-out year. The model's own score, 0.423, is optimistic: it is the best of 31.
 - **Test, once:**
   - **Temporal test set:** training cells × 2021–22, 6,216 cell-months, 14 year-months.
@@ -65,7 +67,7 @@
 2. **Carry-over.** Vegetation integrates longer than 3 months of water balance. After a drought year (2021), the model calls a wet SPEI-3 season dry (2022). Soil moisture (V3) agrees with the vegetation, not with SPEI-3.
 3. **Irrigation.** Irrigated orchards and fields stay green in a meteorological drought. They are inside the vegetation mask, and nothing in the model separates them.
 4. **April 2025 frost.** The 10–12 April frost damaged fruit trees, so VHI fell in April–May 2025. The model reads this as drought: the 2025 season is entirely "severe" on the map.
-5. **`s02` temperature smoothing.** The first labels came from spatially smoothed ERA5-Land temperatures, and phase 2 rebuilt them natively. 92.1% of classes are unchanged, and every conclusion stands except V2's between-cell reading. The model uses the corrected labels.
+5. **`s02` temperature smoothing.** The labels the model was trained and tested on come from spatially smoothed ERA5-Land temperatures. A native-temperature rebuild (`labels_native_cell_month.csv`) was used only as a Phase 2 sensitivity check: SPEI-3 r = 0.995, and 92.1% of classes are unchanged. Every Phase 1–2 conclusion stands except V2's between-cell reading. The final model was not re-scored on the native labels.
 6. **Short record and a small test.**
    - There are only 13 seasons, and the test covers 14 year-months.
    - The test intervals are wide: macro F1 ±0.13.

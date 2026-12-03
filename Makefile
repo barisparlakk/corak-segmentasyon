@@ -1,9 +1,11 @@
 # ÇORAK: Phase 2 steps and the final model. Run from the repository root; `make help` lists the targets.
 # Phase 1 (s01-s22) needs Earth Engine and runs script by script, see README.md.
+# The declared single runs (s26 run, s26d run, s27 run/run2/run3, s28 freeze/test) are deliberately not targets:
+# each was run once, and re-running would overwrite the committed result tables (docs/spec.md).
 PY ?= $(CURDIR)/.venv/bin/python
 RUN = cd src && $(PY)
 
-.PHONY: help setup test selftest dl-dataset dl-cv d3 search final-select final-product web serve
+.PHONY: help setup test selftest dl-dataset final-select final-product web serve
 
 help:
 	@grep -E '^[a-z0-9-]+:.*##' Makefile | sed 's/:.*##/ -/'
@@ -19,15 +21,6 @@ selftest: ## built-in self-tests of the D1/D2, D3 and search scripts (D1/D2 and 
 
 dl-dataset: ## D1/D2 arrays -> data/dl/corak_dl.npz
 	$(RUN) s25_dl_dataset.py
-
-dl-cv: ## D1/D2 GRU cross-validation (run once; declared in docs/spec.md)
-	$(RUN) s26_dl_models.py run
-
-d3: ## D3: Earth Engine probe, 90 m NDVI/LST fetch, patch-CNN cross-validation
-	$(RUN) s26b_d3_probe.py && $(PY) s26c_d3_data.py fetch && $(PY) s26d_d3_model.py run
-
-search: ## exploratory search E, rounds 1-3 (each declared and run once)
-	$(RUN) s27_search.py run && $(PY) s27_search.py run2 && $(PY) s27_search.py run3
 
 final-select: ## declared selection over rounds 1-3 (freeze and test already ran once and refuse to rerun)
 	$(RUN) s28_final_model.py select
