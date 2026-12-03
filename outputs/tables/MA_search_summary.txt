@@ -1,0 +1,57 @@
+Track A4 (s35_modis_search.py run; docs/spec.md Phase 3, Track A as amended): nested leave-one-year-out selection over ['MA1', 'MA2', 'MA3', 'MA4', 'MA5', 'MA6'] on MODIS detrended NDVI-only inputs (VCI, NDVI_z)
+rows: 70623 cell-months = training cells x 24 training years (2001-2026, test years [2004, 2010] absent, asserted), n_all >= 20; per-year rows 2536-2961
+
+ year selected  inner_macro_F1  macro_F1    QWK  always none  calendar  VCI fixed  VCI tuned  near_all_none
+ 2001      MA6           0.306     0.369  0.007        0.272     0.272      0.213      0.295          False
+ 2002      MA2           0.287     0.231  0.000        1.000     1.000      0.226      0.200           True
+ 2003      MA6           0.311     0.180 -0.151        0.306     0.306      0.211      0.189          False
+ 2005      MA1           0.295     0.239  0.009        0.497     0.497      0.227      0.168           True
+ 2006      MA2           0.300     0.312  0.471        0.181     0.181      0.339      0.339          False
+ 2007      MA6           0.299     0.363  0.366        0.269     0.269      0.205      0.219          False
+ 2008      MA3           0.302     0.368  0.344        0.160     0.160      0.254      0.274          False
+ 2009      MA5           0.305     0.214 -0.099        0.314     0.314      0.257      0.195          False
+ 2011      MA2           0.273     0.857  0.716        0.478     0.478      0.248      0.314           True
+ 2012      MA6           0.303     0.253  0.036        0.190     0.190      0.182      0.205          False
+ 2013      MA6           0.314     0.265  0.198        0.263     0.263      0.203      0.259          False
+ 2014      MA3           0.302     0.274  0.059        0.150     0.150      0.256      0.312          False
+ 2015      MA6           0.295     0.305  0.000        0.305     0.305      0.228      0.225          False
+ 2016      MA6           0.318     0.150  0.227        0.153     0.153      0.207      0.261          False
+ 2017      MA5           0.315     0.279  0.293        0.137     0.137      0.300      0.282          False
+ 2018      MA5           0.308     0.196  0.001        0.195     0.195      0.172      0.188          False
+ 2019      MA6           0.306     0.203 -0.044        0.208     0.208      0.228      0.291          False
+ 2020      MA3           0.299     0.214  0.257        0.195     0.195      0.306      0.200          False
+ 2021      MA2           0.273     0.106 -0.408        0.092     0.092      0.206      0.226          False
+ 2022      MA6           0.307     0.239  0.020        0.190     0.190      0.142      0.157          False
+ 2023      MA5           0.302     0.208  0.000        0.208     0.208      0.210      0.210          False
+ 2024      MA3           0.301     0.292  0.295        0.134     0.134      0.211      0.251          False
+ 2025      MA1           0.307     0.142  0.054        0.068     0.068      0.177      0.204          False
+ 2026      MA6           0.304     0.500  0.000        0.500     0.500      0.247      0.244           True
+
+nested procedure: mean macro F1 0.282 (SD 0.150), QWK 0.111
+reference means: always none 0.269, calendar 0.269, VCI fixed 0.227, VCI tuned 0.238
+best reference: always none 0.269; difference +0.012
+wins (strictly better) vs always none: 14/20 folds that are not near-all-none (2002, 2005, 2011, 2026 excluded from this count only); 15/24 over all folds
+declared pass rule (>= best reference + 0.03 and >= 2/3 of the 20 win folds): not met
+
+each configuration's own outer LOYO score (optimistic if the best is picked after the fact):
+        macro_F1    QWK
+config                 
+MA1        0.257  0.061
+MA2        0.294  0.110
+MA3        0.291  0.104
+MA4        0.274  0.066
+MA5        0.281  0.090
+MA6        0.294  0.116
+
+references (same rows and folds):
+                  macro_F1    QWK
+config                           
+ref: VCI fixed       0.227  0.079
+ref: VCI tuned       0.238  0.083
+ref: always none     0.269  0.000
+ref: calendar        0.269  0.000
+
+selected per fold: {'MA6': 10, 'MA2': 4, 'MA3': 4, 'MA5': 4, 'MA1': 2}
+configuration frozen if passed (best own 24-fold LOYO mean, first listed on a tie): MA6
+run time 6.5 min (2026-12-04 02:23), n_jobs 4
+Test years are NOT scored here.

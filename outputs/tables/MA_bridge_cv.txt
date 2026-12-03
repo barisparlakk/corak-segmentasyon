@@ -1,0 +1,31 @@
+DESCRIPTIVE (not a test, no pass rule): MODIS detrended VCI references in leave-one-year-out on the 11 Landsat training years (tuned on the other 10 of them), beside A_v2's Landsat VHI references (s15). Different sensor, inputs and rows; not a comparison under the pass rule.
+
+MODIS rows (train cells, n_all >= 20):
+ year    n  VCI_tuned  VCI_fixed  VHI Kogan  VHI tuned
+ 2014 2961      0.294      0.256      0.287      0.289
+ 2015 2960      0.226      0.228      0.293      0.306
+ 2016 2961      0.264      0.207      0.267      0.311
+ 2017 2961      0.291      0.300      0.343      0.352
+ 2018 2961      0.168      0.172      0.230      0.230
+ 2019 2957      0.264      0.228      0.260      0.275
+ 2020 2959      0.195      0.306      0.385      0.359
+ 2023 2961      0.212      0.210      0.234      0.255
+ 2024 2961      0.247      0.211      0.282      0.365
+ 2025 2961      0.226      0.177      0.312      0.336
+ 2026 2536      0.245      0.247      0.247      0.241
+means: MODIS VCI tuned 0.240, MODIS VCI fixed 0.231; A_v2 Landsat VHI tuned 0.302, VHI Kogan 0.285
+
+same cell-months as s27's 33,642 Landsat rows:
+ year    n  VCI_tuned  VCI_fixed  VHI Kogan  VHI tuned
+ 2014 2885      0.290      0.252      0.287      0.289
+ 2015 2857      0.225      0.228      0.293      0.306
+ 2016 2953      0.264      0.207      0.267      0.311
+ 2017 2886      0.294      0.303      0.343      0.352
+ 2018 2957      0.169      0.172      0.230      0.230
+ 2019 2817      0.260      0.226      0.260      0.275
+ 2020 2939      0.195      0.306      0.385      0.359
+ 2023 2940      0.212      0.210      0.234      0.255
+ 2024 2961      0.247      0.211      0.282      0.365
+ 2025 2961      0.226      0.177      0.312      0.336
+ 2026 2460      0.246      0.248      0.247      0.241
+means: MODIS VCI tuned 0.239, MODIS VCI fixed 0.231; A_v2 Landsat VHI tuned 0.302, VHI Kogan 0.285

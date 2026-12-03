@@ -1561,3 +1561,41 @@ The user asked (4 Dec) for every route to be tried, using parallel subagents, wi
   - the fitting rows are the scored rows (`n_all` ≥ 20);
   - MA5/MA6 keep the `all` rows and fill missing cg/rf inputs with the fit mean;
   - votes use `s13.vote`.
+
+### Track A result (run once, Fri 4 Dec 02:23; `s35_modis_search.py`, `outputs/tables/MA_search_*`, `outputs/models/MA_decision.json`)
+**Nested leave-one-year-out over MA1–MA6 on 24 years** (70,623 cell-months; no 2004/2010 row in the frame, asserted):
+
+| | Macro F1 | QWK |
+|---|---|---|
+| **Nested procedure** | **0.282** (SD 0.150) | 0.111 |
+| Always none / calendar | 0.269 | 0 |
+| VCI fixed | 0.227 | |
+| VCI tuned | 0.238 | |
+
+- **Pass rule:** the best reference is always none, and the difference is +0.012. Wins: 14 of the 20 win folds (15 of 24 in all). **The rule is not met.** As declared, **2004 and 2010 stay unscored**, and nothing was frozen.
+- **Own leave-one-year-out:** MA1 0.257, MA2 0.294, MA3 0.291, MA4 0.274, MA5 0.281, MA6 0.294. MA6 (rainfed means) was selected most often (10 of 24 folds); the differences are small.
+
+**Bridge CV (descriptive; `MA_bridge_cv.txt`):** on the 11 Landsat training years and the same cell-months, MODIS detrended VCI tuned scores 0.239, against Landsat VHI tuned's 0.302 and VHI Kogan's 0.285.
+
+**Reading:**
+- **Losing the thermal channel costs more than the extra years gain.** On the same years and cells, vegetation-only MODIS references lose about 0.06 against Landsat VHI, and an NDVI-only model reaches only "always none" + 0.01 over 24 years.
+- **Surface temperature carries a real part of the drought signal.** MODIS cannot provide it consistently over 2000–2026, because both Terra's and Aqua's overpass times drift after 2021.
+- **The extra years mostly add wet or near-normal seasons.** In those seasons "always none" is hard to beat.
+
+## Phase 3 summary (Fri 4 Dec)
+| Track | Question | Result |
+|---|---|---|
+| C | Does a coarser task (drought or not; season) reveal clearer skill? | Binary: R8 0.697 against 0.579, but 6/11 wins, so not met. Season: R8 is no clearer than VHI. SPEI-12 target: nothing beats "always none". |
+| D | Do rainfed-only means help? | No: DR1 0.404 and DR2 0.416, against R8's 0.423. |
+| H | Do antecedent climate inputs (carry-over) help? | No: H1 0.367, against R8's 0.423. Climate persistence alone scores 0.123–0.229. |
+| A | Does a 24-year MODIS record help, with a fresh test? | No: NDVI-only (forced by overpass drift) scores 0.282 against always none's 0.269. Not met, so the test years stay unscored. |
+
+**Conclusion:**
+- None of the routes improves on the frozen R8 or gives a confirmable gain.
+- The limits are the label (the SPEI-3 class is mostly a province-month state) and the need for a consistent thermal channel. Model choice and masking are not the limit.
+- The frozen R8 remains the project's final model, with its unconfirmed test result.
+
+**Future work, with reasons:**
+- a long, consistent thermal record: Landsat 5/7/8 LST back to 1984, at a fixed overpass, but costly at 30 m;
+- a label with memory, judged against an outcome rather than SPEI-3: yields (V1) or soil moisture;
+- 2004 and 2010 remain untouched test years for any future declared model.
