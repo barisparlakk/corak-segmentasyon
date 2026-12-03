@@ -1582,7 +1582,7 @@ The user asked (4 Dec) for every route to be tried, using parallel subagents, wi
 - **Surface temperature carries a real part of the drought signal.** MODIS cannot provide it consistently over 2000–2026, because both Terra's and Aqua's overpass times drift after 2021.
 - **The extra years mostly add wet or near-normal seasons.** In those seasons "always none" is hard to beat.
 
-## Phase 3 summary (Fri 4 Dec)
+## Phase 3 summary (Fri 4 Dec, after round 1; SUPERSEDED by the revised summary at the end)
 | Track | Question | Result |
 |---|---|---|
 | C | Does a coarser task (drought or not; season) reveal clearer skill? | Binary: R8 0.697 against 0.579, but 6/11 wins, so not met. Season: R8 is no clearer than VHI. SPEI-12 target: nothing beats "always none". |
@@ -1765,7 +1765,56 @@ QWK, per-class recall and per-month accuracy are reported beside these, descript
 - **Severe is missed.** Severe recall is 0.004 (temporal) and 0.000 (strict): 232 + 87 severe cell-months in 2010.
   - The gain comes from "none" (recall 0.86 against 0.79–0.81) and "mild" (0.58 against 0.18–0.37). Moderate is 0.19 against 0.06–0.12.
   - In practice the model separates normal from mildly dry months well and under-calls severe drought.
-- **Optimistic in CV, honest here.** Round 2 was designed after round 1 on the same folds, so its CV estimate (0.362) is optimistic. This test is the first untouched evidence for it, and it is above the CV estimate.
+- **Optimistic in CV, honest here.** Round 2 was designed after round 1 on the same folds, so its CV estimate (0.362, a per-fold mean) is optimistic. This test is the first untouched evidence for it. Per year it scored 0.451 (2004) and 0.401 (2010) on the temporal set.
 - **Different setting from R8.** This is a different sensor (MODIS, about 250 m to 1 km), different years (2001–2021) and different test years from R8. It does not change R8's 2021–22 result.
 
 **Consequence, as declared:** the reporting changes (README, model card, report note). Whether MB5 replaces R8 as the final model or as the web layer is **the user's decision**.
+
+### Track A round 2: test detail (DESCRIPTIVE, added after the single test; `s36c_test_detail.py`, `MB_test_detail.*`)
+Nothing was refitted. The pooled VHI reference numbers were re-derived from the sub-pixel VHI and equal `MB_test_scores.csv`.
+
+**Per year (macro F1):** MB5 is above every reference in every year and set.
+
+| Year, set | MB5 | VHI Kogan | VHI tuned | Always none |
+|---|---|---|---|---|
+| 2004 temporal | 0.451 | 0.304 | 0.294 | 0.305 |
+| 2004 strict | 0.451 | 0.247 | 0.334 | 0.301 |
+| 2010 temporal | 0.401 | 0.235 | 0.262 | 0.102 |
+| 2010 strict | 0.312 | 0.213 | 0.269 | 0.087 |
+
+**Per month (temporal; modal = most common class among the cells):**
+- **2004:** April–August are right. In September the model calls "mild" while the truth is "none" (accuracy 0). In October the truth is "mild" and the model gets 0.61.
+- **2010, the mild and moderate months:** June and July are mostly right (0.42 and 0.66). May is moderate and the model says mild (0.01).
+- **2010, the severe months:**
+  - In August the truth is mild and the model says severe (0.00).
+  - In September the truth is severe and the model says moderate (0.45 temporal, 0.00 strict).
+  - The model's severe call lands one month early. That is why severe recall is about 0.
+- **2010 April and October:** right (0.74, 0.98).
+
+**Temporal confusion (rows true, columns MB5; 0 severe … 3 none):**
+
+| True \ MB5 | 0 | 1 | 2 | 3 |
+|---|---|---|---|---|
+| 0 | 1 | 231 | 0 | 0 |
+| 1 | 123 | 238 | 898 | 1 |
+| 2 | 268 | 63 | 673 | 159 |
+| 3 | 31 | 3 | 431 | 2,802 |
+
+**Reading:** like R8, MB5 is a province-month classifier. It gets the dry or wet state of most months right and misplaces the peak of the 2010 drought by about one month.
+
+## Phase 3 summary, revised (Fri 4 Dec, after Track A round 2; supersedes the summary above)
+| Track | Result |
+|---|---|
+| C (binary or seasonal scoring) | Not met. Binary R8 0.697 against 0.579, but only 6 of 11 years better |
+| D (rainfed means) | No gain over R8 (0.404 / 0.416 against 0.423) |
+| H (antecedent climate) | No gain (0.367); climate persistence alone scores 0.123–0.229 |
+| A round 1 (MODIS, NDVI only) | Not met (0.282 against 0.269) |
+| **A round 2 (MODIS full VHI, stable-overpass years 2001–2021)** | **CV 0.362 against 0.293 (13/16). Test 2004 + 2010, scored once: 0.398 / 0.330 against 0.289 / 0.291. CONFIRMED by the declared reading, above every reference in every year and set. Severe drought missed; intervals overlap** |
+| Thermal test | MODIS VHI beats detrended VCI by +0.046 (15/19 years) on the same rows |
+
+**Conclusion:**
+- **What helped:** a longer record with a **consistent thermal channel**.
+- **What did not:** re-scoring, pixel masks and climate memory, on Landsat.
+- **R8 is unchanged.** Its 2021–22 result still stands, and MB5 is a different sensor, years and test.
+- **Test years now spent:** **2004 and 2010**, as well as 2021–22. Any further model has no untouched test years in the record.
+- **Still the user's decision:** whether MB5 replaces R8 or gets maps and a web layer. No MB5 maps exist yet.

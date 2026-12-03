@@ -1,0 +1,47 @@
+DESCRIPTIVE, added after the single test (docs/spec.md Track A round 2 reading rule: per-month accuracy; per-year references). Nothing refitted; pooled VHI reference numbers re-derived and equal to MB_test_scores.csv.
+
+Macro F1 per year and set:
+ year           set    n   MB5  VHI_Kogan  VHI_tuned  always_none  MB5_above_all
+ 2004   strict test  609 0.451      0.247      0.334        0.301           True
+ 2004 temporal test 2961 0.451      0.304      0.294        0.305           True
+ 2010   strict test  609 0.312      0.213      0.269        0.087           True
+ 2010 temporal test 2961 0.401      0.235      0.262        0.102           True
+
+Per month (classes: 0 severe, 1 moderate, 2 mild, 3 none; modal = most common class among the cells):
+ year  month           set   n  true_modal  MB5_modal  acc_MB5  acc_Kogan  acc_tuned  acc_none
+ 2004      4   strict test  87           3          3    1.000      0.379      0.345     1.000
+ 2004      4 temporal test 423           3          3    1.000      0.752      0.700     1.000
+ 2004      5   strict test  87           3          3    0.770      0.770      0.770     0.770
+ 2004      5 temporal test 423           3          3    0.913      0.910      0.905     0.913
+ 2004      6   strict test  87           3          3    1.000      1.000      1.000     1.000
+ 2004      6 temporal test 423           3          3    1.000      0.934      0.913     1.000
+ 2004      7   strict test  87           3          3    1.000      1.000      0.966     1.000
+ 2004      7 temporal test 423           3          3    1.000      0.891      0.872     1.000
+ 2004      8   strict test  87           3          3    1.000      0.885      0.862     1.000
+ 2004      8 temporal test 423           3          3    1.000      0.839      0.783     1.000
+ 2004      9   strict test  87           3          2    0.000      0.276      0.230     1.000
+ 2004      9 temporal test 423           3          2    0.000      0.229      0.191     1.000
+ 2004     10   strict test  87           2          2    0.678      0.207      0.322     0.000
+ 2004     10 temporal test 423           2          2    0.610      0.310      0.402     0.007
+ 2010      4   strict test  87           3          3    0.506      0.506      0.506     0.506
+ 2010      4 temporal test 423           3          3    0.735      0.735      0.735     0.735
+ 2010      5   strict test  87           1          2    0.000      0.161      0.057     0.000
+ 2010      5 temporal test 423           1          2    0.012      0.061      0.007     0.000
+ 2010      6   strict test  87           2          2    0.506      0.184      0.299     0.000
+ 2010      6 temporal test 423           1          2    0.416      0.222      0.243     0.002
+ 2010      7   strict test  87           2          2    0.391      0.046      0.218     0.000
+ 2010      7 temporal test 423           2          2    0.662      0.151      0.319     0.017
+ 2010      8   strict test  87           2          0    0.000      0.011      0.184     0.000
+ 2010      8 temporal test 423           2          0    0.002      0.085      0.234     0.073
+ 2010      9   strict test  87           0          1    0.000      0.000      0.000     0.000
+ 2010      9 temporal test 423           0          1    0.454      0.035      0.009     0.000
+ 2010     10   strict test  87           3          3    0.977      0.977      0.977     0.977
+ 2010     10 temporal test 423           3          3    0.976      0.976      0.974     0.976
+
+Confusion, temporal set (rows true 0..3, columns MB5 0..3):
+pred    0    1    2     3
+cls                      
+0       1  231    0     0
+1     123  238  898     1
+2     268   63  673   159
+3      31    3  431  2802

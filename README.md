@@ -155,6 +155,7 @@ Not in git (rebuilt by the scripts): `data/features/` (pixel-month tables), `dat
 | Phase 2: final model | `s27_search.py` (`run`, `run2`, `run3`) | Exploratory search E: 31 configurations in three declared rounds, nested leave-one-year-out CV |
 | | `s28_final_model.py` (`select`, `freeze`, `test`, `product`) | The declared selection, the frozen model, the single test scoring, and the maps and CSV |
 | Web map | `web/build_tiles.py`, `web/index.html` | Static MapLibre map: VHI, SPEI and model layers, per-cell series, downloads |
+| Phase 3 | `s29_labels_long.py`, `s30_modis_pull.py`, `s30b_aqua_viewtime.py`, `s31*_modis_*.py`, `s32_rescore.py`, `s33_rainfed.py`, `s34_hybrid.py`, `s35_modis_search.py`, `s36_modis_vhi_search.py`, `s36b_test_refs.py`, `s36c_test_detail.py` | Long labels and new test years, MODIS pull and features, tracks C, D, H and A (rounds 1–2), each run once (see `docs/spec.md` "Phase 3") |
 
 ## Running it
 
