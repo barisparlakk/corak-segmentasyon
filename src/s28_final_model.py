@@ -280,9 +280,9 @@ elif MODE == "product":
 
     # checks: the same numbers as the frozen model on the search rows and on the frozen test predictions
     X = S.X.reset_index(drop=True)
-    chk = X[["cell_id", "year", "month", "set"]].assign(xs=predict_score(model, X)).merge(
+    chk = X[["cell_id", "year", "month", "set"]].assign(x_score=predict_score(model, X)).merge(
         R[["cell_id", "year", "month", "model_score"]], on=["cell_id", "year", "month"], how="left", validate="1:1")
-    assert chk.model_score.notna().all() and np.allclose(chk.xs, chk.model_score, atol=1e-9), "product != model on X"
+    assert chk.model_score.notna().all() and np.allclose(chk.x_score, chk.model_score, atol=1e-9), "product != model on X"
     T = pd.read_csv(TAB / "final_test_predictions.csv").merge(R, on=["cell_id", "year", "month"], validate="1:1")
     assert len(T) == 14393 and np.allclose(T.score, T.model_score, atol=1e-9) and (T.pred == T.model_class).all()
     R["scored_unit"] = R.npix >= 5                                # the s13/D2 scoring unit
