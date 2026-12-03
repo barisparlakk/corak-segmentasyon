@@ -1008,3 +1008,48 @@ No network was trained and no label was used as an input.
 - A random-label smoke test ran end to end.
 - **Device:** training runs on the M2's GPU (MPS): 0.26 ms per patch, against 0.72 on the CPU, timed on random tensors. Results on MPS are not bit-for-bit reproducible.
 - The code was committed (`bbfbcd9`) before the run.
+
+## Exploratory search E (declared Thu 3 Dec 22:45, before any E model ran; NOT part of the declared Phase 2 tests)
+**Why:** on 3 Dec the user asked to find and train models overnight for a better score. This is a search, so it is reported **separately from D1–D3**, with the number of configurations tried, and it runs under the rules below. D3 runs to completion and is logged as declared, whatever E finds.
+
+**Ceiling, computed first** (training years × training cells, labels only, no model):
+- If every cell-month got its province-month modal class, macro F1 would be **0.586**. Per year it ranges 0.45–0.69, and 82.7% of cell-months are in their month's modal class.
+- VHI tuned reaches 0.302. Most of the gap is therefore in recognising the province's state each month, not in ranking cells within a month. The search targets that.
+
+**Inputs:**
+- **Allowed:** satellite only. Cell-month and province-month means of `VHI_clip`, VCI, TCI, `NDVI_z` and `LST_TOA_z` from `features.csv.gz`. The province mean is taken over all valid pixels of the non-buffer cells. The previous two months are included; March comes from April's `_lag1`, for the `_z` values only.
+- **Not allowed:** CHIRPS, ERA5, soil moisture or SPEI of any month or cell as an input, and `features_v1`.
+- **Labels:** the current ones. **Rows:** the 33,642 training cell-months with ≥ 5 valid pixels, scored per cell-month, as for D2.
+
+**The 14 configurations, fixed now.** Each turns a drought score (low = dry) into four classes with three cut-offs tuned for macro F1.
+- **S1–S9, no model fitting, only cut-offs:**
+  - S1: cell VHI.
+  - S2: cell VHI, 3-month running mean.
+  - S3: province VHI.
+  - S4: province VHI, 2-month running mean.
+  - S5: province VHI, 3-month running mean.
+  - S6: 0.5 × cell + 0.5 × province, both 3-month VHI.
+  - S7: province 3-month VHI as a z-score within its calendar month. The mean and SD come from the fit years. SPEI-3 is itself standardised per calendar month.
+  - S8: the same z-score for cell 3-month VHI.
+  - S9: 0.5 × S7 + 0.5 × S8.
+  - Cut-offs come from a grid of 20 quantiles (5%–95%) of the fit years' scores.
+- **M1–M5, regressions of SPEI-3; the predicted SPEI-3 is the score:**
+  - M1: ridge, α = 1, at province level. The target is the province-month mean SPEI-3 of the training cells. The features are the 15 province means (5 variables × t, t−1, t−2) and month one-hot. The prediction applies to every cell.
+  - M2: the same with α = 10.
+  - M3: ridge, α = 10, at cell level, with the 15 cell features, the 15 province features and month one-hot.
+  - M4: XGBoost regressor at cell level with the same features. Settings: 200 trees, depth 3, lr 0.05, subsample 0.7, colsample 0.7, min_child_weight 50, seed 0.
+  - M5: the mean of M2's and M3's predictions.
+  - Missing values are filled with the fit years' mean. For ridge, the features are standardised on the fit years.
+  - Cut-offs are tuned on **out-of-fold** predictions: leave-one-year-out inside the fit years, never in-sample.
+
+**Selection by nested leave-one-year-out CV:**
+- For each outer year y, every configuration gets an inner score. That score is the mean, over the other 10 years j, of macro F1 on j, after fitting the configuration (model and cut-offs) on the remaining 9 years.
+- The configuration with the best inner score is refitted on the 10 years and scored on y. A different configuration may be chosen in different outer folds.
+- **The reported number is the nested procedure's mean outer macro F1,** compared fold by fold with VHI tuned (`A_v2_cv_folds.csv`). Each configuration's own outer score is also reported, but marked optimistic, because the best of 14 is chosen after the fact.
+
+**Pass rule and test years:**
+- The pass rule is the declared one: the nested mean must be ≥ 0.302 + 0.03, and better than VHI tuned in at least 2/3 of the folds.
+- **If it passes:** the configuration chosen most often is fitted on all 11 training years and scored **once** on the temporal and strict test sets.
+- **If it does not pass:** no test year is scored. Whether to look at the test years anyway is left to the user.
+
+**Stop time:** 08:00 on Fri 4 Dec. Every configuration and fold is appended to `outputs/tables/E_search_*.csv`, failures included. Script: `src/s27_search.py`, run unattended.
