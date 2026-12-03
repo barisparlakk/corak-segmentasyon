@@ -102,3 +102,23 @@ Bu yüzden 2021–22 test yılları bu modellerin hiçbiri için puanlanmadı. K
 6. **Kısa kayıt:** veri 13 mevsim, test ise 14 yıl-ay. Aynı 11 yıl üzerinde 31 yapılandırma denendiği için ÇD kazancının bir kısmı gürültü üzerinde seçimdir; bu payın büyüklüğü bilinmiyor.
 
 **Sonuç:** projenin referans kuraklık sınıflaması Kogan eşikli VHI olarak kalıyor. Nihai model ÇD'de en iyi modeldir, ama test yıllarında VHI'yı geçmedi. Bu yüzden deneysel bir katman olarak sunuluyor. Asıl bulgu değişmedi: sınır modelde değil, etikette. Uydu verisi kuraklığın ne zaman olduğunu il genelinde yakalıyor, ama aynı ay içinde hücreler arasındaki SPEI-3 desenini yeniden üretmiyor.
+
+## 7.7 Ek: Faz 3, iyileştirme denemeleri (4 Aralık 2026)
+
+Nihai model test yıllarında doğrulanamayınca dört yol daha denendi. Her biri çalıştırılmadan önce `docs/spec.md`'de ("Phase 3") tanımlandı ve yalnızca bir kez çalıştırıldı.
+
+**Landsat üzerinde, R8'i geçemeyen yollar:**
+- İkili ("kuraklık var/yok") ve mevsimlik puanlama: ikili görevde R8 0,697, VHI 0,579; ancak R8 11 yılın yalnızca 6'sında daha iyi, kural karşılanmadı.
+- Yalnızca kuru tarım ve mera pikselleri: 0,404–0,416 (R8 0,423).
+- Önceki aylardan iklim girdileri (taşınma): 0,367.
+
+**MODIS ile uzun kayıt (2001–2026), yeni ve hiç bakılmamış test yılları 2004 ve 2010:**
+- **Uydu geçiş saati kayması.** Terra ve Aqua uydularının geçiş saatleri 2021'den sonra kayıyor; Terra 2026'da 104 dakika daha erken geçiyor. Bu kayma MODIS yüzey sıcaklığını bozuyor.
+- **Birinci tur:** yalnızca bitki örtüsü (NDVI) girdileriyle kural karşılanmadı.
+- **İkinci tur:** tam VHI, geçiş saatinin sabit olduğu yıllarda (2001–2021, 19 yıl) kullanıldı.
+  - ÇD'de 0,362, MODIS VHI Kogan 0,293; kural karşılandı.
+  - Dondurulan model **MB5**, 2004 + 2010'da bir kez puanlandı: zamansal test **0,398**, katı test **0,330**. En iyi referanslar 0,289 ve 0,291. Önceden yazılan okuma kuralına göre sonuç **doğrulandı**.
+- **Sınırlar:** model şiddetli kuraklığı neredeyse hiç yakalamıyor (şiddetli sınıfın duyarlılığı ≈ 0). Kazancı normal ve hafif kurak ayları ayırmaktan geliyor. Güven aralıkları referanslarla örtüşüyor.
+- **Termal kanalın payı:** aynı satır ve katlarda MODIS VHI, yalnızca bitki örtüsüne dayanan VCI'dan 0,046 daha iyi (19 yılın 15'inde).
+
+**Durum:** R8 nihai model olarak kalıyor. MB5'in onun yerine geçip geçmeyeceği proje sahibinin kararıdır.

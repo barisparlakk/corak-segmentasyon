@@ -34,3 +34,12 @@ def test_long_labels_equal_the_original_labels_from_2014():
     m = old.merge(new, on=["cell_id", "year", "month"], suffixes=("_o", "_n"))
     assert len(m) == len(old) and (m.cls_o == m.cls_n).all() and (m.split_o == m.split_n).all()
     assert set(new.year) == set(range(2000, 2027))
+
+
+def test_round2_model_was_frozen_before_its_test_and_never_saw_test_years():
+    import json as _j
+    M = ROOT / "outputs" / "models"
+    js = _j.loads((M / "MB_final.json").read_text())
+    years = js.get("training_years") or js.get("years")
+    assert years is not None and not {2004, 2010} & set(years)
+    assert not {2000, 2022, 2023, 2024, 2025, 2026} & set(years) and len(years) == 19

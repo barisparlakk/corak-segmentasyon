@@ -100,7 +100,8 @@ Everything is in `docs/spec.md`, and all local data is on disk: `data/features` 
 - Tracks C (binary and seasonal scoring), D (rainfed means), H (antecedent climate) and A (24-year MODIS record with fresh test years 2004 and 2010) were each declared, then run once.
 - None improves on R8 or meets its rule, so 2004 and 2010 stay unscored.
 - MODIS LST is unusable after 2021 because the Terra and Aqua overpass times drift.
-- Track A round 2 (full VHI on the years with a stable Terra overpass, 2001–2021) is declared and runs before the kill date (Wed 9 Dec).
+- Track A round 2 (full VHI on the years with a stable Terra overpass, 2001–2021) met its rule in CV (0.362 against 0.293). Scored once on 2004 + 2010, it was **confirmed**: 0.398 / 0.330 against 0.289 / 0.291. Severe drought is still missed.
+- R8 stays the final model unless the user decides otherwise.
 
 ### Week 3: 14 – 18 Dec (delivery)
 | Day | Work |

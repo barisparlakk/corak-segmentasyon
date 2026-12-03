@@ -73,9 +73,14 @@ After the final model was not confirmed, four routes were declared in [`docs/spe
 | C `s32_rescore.py` | Does a coarser task show clearer skill? | Binary drought (SPEI-3 < −1): R8 scores 0.697 against VHI tuned's 0.579, but is better in only 6 of 11 years, so the rule is not met. Seasonal classes: no clearer than VHI. An SPEI-12 target: nothing beats "always none" |
 | D `s33_rainfed.py` | Do rainfed-only pixel means help? | No. 0.404 / 0.416 against R8's 0.423 |
 | H `s34_hybrid.py` | Do antecedent climate inputs (carry-over) help? | No. 0.367 against 0.423. Climate persistence alone: 0.123–0.229 |
-| A `s29`–`s35` | Does a 24-year MODIS record (2001–2026) help, with fresh test years 2004 and 2010? | No. Overpass drift in both Terra and Aqua after 2021 left NDVI-only inputs. Score 0.282 against "always none" at 0.269, so the rule is not met and the new test years stay unscored |
+| A round 1 `s29`–`s35` | Does a 24-year MODIS record (2001–2026) help, with fresh test years 2004 and 2010? | Not with NDVI only. Overpass drift in both Terra and Aqua after 2021 breaks MODIS LST, so round 1 dropped it. Score 0.282 against "always none" at 0.269: rule not met |
+| A round 2 `s31c`, `s36` | Full MODIS VHI on the years when Terra's overpass was stable (2001–2021, 19 years) | **Yes.** CV 0.362 against MODIS VHI Kogan's 0.293 (13 of 16 years). Scored once on the untouched 2004 + 2010: **0.398** temporal and **0.330** strict, against the best reference's 0.289 / 0.291. **Confirmed** by the declared reading. Severe drought is still missed (recall about 0), and the intervals overlap |
 
-**So far:** none of the routes improves on R8 or gives a gain that could be confirmed. Only NDVI-only MODIS was tried in Track A. A second round, with full VHI on the years with a stable Terra overpass (2001–2021), is declared and tests whether the missing thermal channel was the reason. 2004 and 2010 are still unscored.
+**Conclusion:**
+- **Landsat routes (C, D, H):** none improves on R8.
+- **The MODIS long record with a consistent thermal channel (A round 2):** the first model in the project whose CV gain held up on untouched test years. It is a province-month model at MODIS resolution, and it separates normal from mildly dry months; it under-calls severe drought.
+- **Thermal channel:** on the same rows, MODIS VHI beats vegetation-only VCI by +0.046 (15 of 19 years).
+- **What stays as it was:** R8 remains the project's final model, and the web map is unchanged. Whether MB5 replaces R8 is the user's decision.
 
 ## Products
 
