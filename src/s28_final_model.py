@@ -125,6 +125,8 @@ if MODE == "select":
 
 # ---------------------------------------------------------------- freeze
 elif MODE == "freeze":
+    if (TAB / "final_test_scores.csv").exists():
+        sys.exit("the test years were scored: the frozen model may not be refitted (docs/spec.md, 'Final model')")
     sel = json.loads((MODELS / "final_selection.json").read_text())
     name = sel["chosen"]
     X = S.X.reset_index(drop=True)
@@ -206,6 +208,120 @@ elif MODE == "test":
     txt = "\n".join(L)
     (TAB / "final_test.txt").write_text(txt + "\n")
     print(txt)
+
+# ---------------------------------------------------------------- product
+elif MODE == "product":
+    import rasterio
+    import rasterio.shutil
+    from rasterio.io import MemoryFile
+    from s13_eval import vote
+
+    model = joblib.load(MODELS / "final_model.joblib")           # loaded, never refitted
+    COLORS = {0: "#7f0000", 1: "#e34a33", 2: "#fdbb84", 3: "#31a354"}
+    rgb = lambda h: tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) + (255,)
+    CMAP = {v: rgb(COLORS[v]) if v < 4 else (0, 0, 0, 0) for v in range(256)}
+    STYLE = [(0, COLORS[0], "model: severe"), (1, COLORS[1], "model: moderate"), (2, COLORS[2], "model: mild"),
+             (3, COLORS[3], "model: none")]
+
+    def write_cog(path, arr, transform, crs, nodata):            # as s18_maps.write_cog (no Earth Engine import)
+        prof = dict(driver="GTiff", height=arr.shape[0], width=arr.shape[1], count=1, dtype=arr.dtype.name,
+                    crs=crs, transform=transform, nodata=nodata)
+        with MemoryFile() as mem:
+            with mem.open(**prof) as ds:
+                ds.write(arr, 1)
+                ds.write_colormap(1, CMAP)
+            with mem.open() as src:
+                rasterio.shutil.copy(src, path, driver="COG", compress="DEFLATE", overview_resampling="nearest")
+
+    def qml(path):                                               # as s18_maps.qml
+        rows = "\n".join(f'          <item alpha="255" value="{v}" color="{c}" label="{l}"/>' for v, c, l in STYLE)
+        path.write_text(f"""<!DOCTYPE qgis PUBLIC 'http://mrcc.com/qgis.dtd' 'SYSTEM'>
+<qgis version="3.34">
+  <pipe>
+    <rasterrenderer type="singlebandpseudocolor" band="1" opacity="1" nodataColor="">
+      <rastershader>
+        <colorrampshader colorRampType="DISCRETE" classificationMode="1" clip="0">
+{rows}
+        </colorrampshader>
+      </rastershader>
+    </rasterrenderer>
+  </pipe>
+</qgis>
+""")
+
+    # cell-month means for every cell (buffer cells too), computed as in s27; province means stay s27's
+    f = pd.read_csv(S.DATA / "features" / "features.csv.gz",
+                    usecols=["pid", "year", "month", "VHI"] + S.VARS + [f"{v}_lag1" for v in S.ZV])
+    f = f.merge(pd.read_csv(S.DATA / "points" / "points_flags.csv")[["pid", "cell_id"]], on="pid")
+    v = f[f.VHI.notna()]
+    cm = v.groupby(["cell_id", "year", "month"])[S.VARS].mean()
+    npix = v.groupby(["cell_id", "year", "month"]).size()
+    mar = f[f.month == 4].dropna(subset=[f"{z}_lag1" for z in S.ZV])
+    cm_m = mar.groupby(["cell_id", "year"])[[f"{z}_lag1" for z in S.ZV]].mean().set_axis(S.ZV, axis=1)
+    cm_m["month"] = 3
+    cm = pd.concat([cm, cm_m.reset_index().set_index(["cell_id", "year", "month"])]).sort_index()
+    nb = cm[cm.index.get_level_values(0).isin(S.cells_nb)]
+    assert nb.index.equals(S.cm.index) and np.allclose(nb.values, S.cm.values, equal_nan=True), "cell means differ"
+
+    R = npix[npix.index.get_level_values(2) >= 4].rename("npix").reset_index()
+    for lag in (0, 1, 2):
+        kc = pd.MultiIndex.from_arrays([R.cell_id, R.year, R.month - lag])
+        kp = pd.MultiIndex.from_arrays([R.year, R.month - lag])
+        for var in S.VARS:
+            R[f"c_{var}_{lag}"] = cm[var].reindex(kc).values
+            R[f"p_{var}_{lag}"] = S.pm[var].reindex(kp).values
+    for var in S.VARS:
+        R[f"pp_{var}"] = S.prev[var].reindex(R.year - 1).values
+    feats = sorted({c for p_ in model["parts"] for c in p_["features"]})
+    R["filled_inputs"] = R[feats].isna().any(axis=1)              # some input replaced by its training mean
+    R["model_score"] = predict_score(model, R)
+    R["model_class"] = predict_class(model, R)
+    R["buffer_cell"] = ~R.cell_id.isin(S.cells_nb)
+
+    # checks: the same numbers as the frozen model on the search rows and on the frozen test predictions
+    X = S.X.reset_index(drop=True)
+    chk = X[["cell_id", "year", "month", "set"]].assign(xs=predict_score(model, X)).merge(
+        R[["cell_id", "year", "month", "model_score"]], on=["cell_id", "year", "month"], how="left", validate="1:1")
+    assert chk.model_score.notna().all() and np.allclose(chk.xs, chk.model_score, atol=1e-9), "product != model on X"
+    T = pd.read_csv(TAB / "final_test_predictions.csv").merge(R, on=["cell_id", "year", "month"], validate="1:1")
+    assert len(T) == 14393 and np.allclose(T.score, T.model_score, atol=1e-9) and (T.pred == T.model_class).all()
+    R["scored_unit"] = R.npix >= 5                                # the s13/D2 scoring unit
+    R[["cell_id", "year", "month", "npix", "scored_unit", "buffer_cell", "filled_inputs", "model_score",
+       "model_class"]].to_csv(TAB / "final_model_predictions.csv.gz", index=False, float_format="%.4f")
+
+    # maps on the 0.05 degree grid of the SPEI-3 class maps
+    with rasterio.open(MAPS / "spei3_2021_07_class.tif") as ds:
+        tr_, crs, H, W = ds.transform, ds.crs, ds.height, ds.width
+    cg = pd.read_csv(S.DATA / "climate" / "cells.csv", usecols=["cell_id", "iy", "ix"]).set_index("cell_id")
+    R = R.join(cg, on="cell_id")
+    assert R.iy.max() < H and R.ix.max() < W
+    n_maps = 0
+    for (y, m), g in R.groupby(["year", "month"]):
+        a = np.full((H, W), 255, np.uint8)
+        a[g.iy, g.ix] = g.model_class
+        out = MAPS / f"model_{y}_{m:02d}_class.tif"
+        write_cog(out, a, tr_, crs, 255)
+        qml(out.with_suffix(".qml"))
+        n_maps += 1
+    season = []
+    for y, g in R.groupby("year"):                                  # declared: modal monthly class, >= 4 months
+        g = g.sort_values(["cell_id", "month"])
+        gid = g.groupby("cell_id").ngroup().values
+        cls, n = vote(gid, gid.max() + 1, g.model_class.values)
+        cells = g.groupby("cell_id")[["iy", "ix"]].first()
+        ok = n >= 4
+        a = np.full((H, W), 255, np.uint8)
+        a[cells.iy.values[ok], cells.ix.values[ok]] = cls[ok]
+        out = MAPS / f"model_season_{y}_class.tif"
+        write_cog(out, a, tr_, crs, 255)
+        qml(out.with_suffix(".qml"))
+        season.append({"year": y, "cells": int(ok.sum()), **{f"share_{k}": float((cls[ok] == k).mean()) for k in CLASSES}})
+    S_ = pd.DataFrame(season)
+    S_.to_csv(TAB / "final_model_season_shares.csv", index=False)
+    print(f"product: {len(R)} cell-months ({R.cell_id.nunique()} cells, {R.buffer_cell.mean():.1%} in buffer cells, "
+          f"{R.filled_inputs.mean():.1%} with a mean-filled input, {(~R.scored_unit).mean():.1%} below 5 pixels); "
+          f"{n_maps} monthly and {len(S_)} season class maps; checks passed")
+    print(S_.round(2).to_string(index=False))
 
 else:
     sys.exit(f"unknown mode {MODE}")

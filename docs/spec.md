@@ -1190,3 +1190,24 @@ This is reported as it came, and the model was not changed afterwards.
   - **2021:** the model is right in June–July, when severe drought had set in, at accuracy 0.99 and 0.58. It misses April–May (predicted "none" while SPEI-3 was −1.6 to −1.8), so the vegetation responds late. In August–October it stays dry after the rain returned.
   - **2022, the carry-over case:** the model predicts dry classes in June–August while SPEI-3 was wet (+0.6 to +1.1); accuracy is 0.00–0.14. The vegetation still showed 2021's drought. This is the carry-over effect V3 described. The satellite inputs cannot separate it from a new meteorological drought.
 - **Consequence for the product:** the final model is delivered as the project's best CV model, with the test result stated beside it everywhere. VHI (Kogan) stays the reference classification on the web map. The model layer is labelled as experimental.
+
+**Deviation (freeze runs):** the freeze ran three times on Thu 3 Dec, 23:46–23:47.
+1. The first run wrote the joblib and the test-row predictions, then crashed while writing the JSON (numpy integers).
+2. The second ran after the fix, but before `s28_final_model.py` was committed, so it recorded the wrong code commit.
+3. The third run, after the commit, is the frozen model.
+
+All three fitted the same data with the same deterministic code: same cut-offs, same class counts. No test label was read in any of them. Since the test was scored, `freeze` refuses to run.
+
+### Final model: product (declared before it ran)
+**`s28_final_model.py product`** loads the frozen model and never refits it.
+- **Rows:** every cell-month from April to October 2014–2026 that has at least 1 valid VHI pixel. Buffer cells and test cells are included.
+- **Cell inputs:** cell means are computed as in `s27`, and asserted equal on the non-buffer cells. Province inputs are `s27`'s, from the non-buffer cells, as in training.
+- **Flags:** fewer than 5 pixels (outside the scoring unit), buffer cell, and inputs filled with the training mean.
+- **Checks:**
+  - the product scores equal the frozen model on all 48,035 search rows;
+  - the product equals `final_test_predictions.csv` on the 14,393 test rows.
+- **Season class:** the modal monthly model class (`s13` vote, ties to the drier class), where at least 4 months are predicted. A season mean of the score is not used, because the cut-offs were tuned on monthly scores.
+- **Outputs:**
+  - `outputs/maps/model_YYYY_MM_class.tif` and `model_season_YYYY_class.tif` (COG, embedded colours, `.qml`; same grid as `spei3_*_class.tif`);
+  - `outputs/tables/final_model_predictions.csv.gz`.
+- **Model score:** the predicted SPEI-3, shrunk towards the mean by ridge and averaging. It is published as a model score in the CSV only, not drawn on the SPEI-3 axis.
