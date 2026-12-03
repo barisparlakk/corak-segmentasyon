@@ -1477,3 +1477,57 @@ The user asked (4 Dec) for every route to be tried, using parallel subagents, wi
   - Antecedent climate alone, at 0.123, is below "always none". Climate persistence at t−3, at 0.229, is below VHI.
   - The 2022-style carry-over seen in V3 does not show up as a usable monthly predictor of SPEI-3. The 3-month label has no memory, so antecedent dryness adds noise to its prediction.
   - The pass against VHI comes from R8's satellite part.
+
+### Track A data result and amendment (Fri 4 Dec, inside the amendment window; no label joined to any MODIS feature)
+**Pull and features** (`s30`, `s31`; commit f5417ac; `outputs/tables/M_*`):
+- **Cost:** 0.55 EECU-h, measured with Earth Engine's profiler. The grid check shows the SRTM 20×20 block mean equals `cells.csv` elevation exactly.
+- **Sub-pixels:** all 182,882, cg 171,371, rf 145,579. 6.8% of non-buffer rows have fewer than 20 sub-pixels: 37 cells never reach 20.
+- **Bridge, 2014–2026, train cells**, pooled cell r | province-month r:
+
+  | Variable | Cell r | Province-month r |
+  |---|---|---|
+  | VHI_clip | 0.68 | 0.75 |
+  | VCI | 0.79 | 0.90 |
+  | NDVI_z | 0.81 | 0.92 |
+  | TCI | 0.37 | 0.46 |
+  | LST z | 0.41 | 0.49 |
+
+  September is lower (VHI r 0.46), unexplained.
+
+**Logged choices** (agent, accepted):
+- the statistics years include 2000;
+- lags are built over all 12 months;
+- sub-pixel centres lie inside Malatya;
+- NDVI and LST are resampled nearest-neighbour;
+- sub-pixel VHI is stored as a uint8 floor.
+
+**Defect: overpass drift.**
+- **Terra:** the Apr–Oct mean `Day_view_time` holds at 10.94–10.99 h in 2002–2020. It then moves 14, 26, 45, 72 and 104 minutes earlier in 2022–2026.
+- **Aqua** (check `s30b_aqua_viewtime.py`, 0.016 EECU-h): 13.09–13.20 h until 2020, then 6, 16, 36, 71 and 112 minutes later. **Aqua is not a drift-free alternative.**
+- **LST:** MODIS minus Landsat province-year LST z (common 2014–2026 baseline) goes from +0.37 (2014–20) to −0.47 (2021–26), with −1.53 and −1.64 in 2025–26.
+- **Statistics:** because the drifted years enter the LST statistics, TCI is biased in every year, 2004 and 2010 included. Mean TCI in 2000–2013 is 26–40.
+
+**Check 1 (label-free; `outputs/tables/M_check1_ndvi_drift.*`): is the NDVI rise the same drift? No.**
+- MODIS against Landsat province-year NDVI z on the same baseline: r = 0.967. The mean gap is −0.03 (2014–20) against +0.05 (2021–26).
+- The high NDVI in 2023–26 is therefore real.
+- Over the statistics years, MODIS province NDVI z has a linear trend of +0.95 SD per decade (r with year 0.82): negative throughout 2000–2009 (−0.65 to −1.30), positive in most years since 2015.
+
+**Amendment, chosen by the rule written before Check 1** ("no NDVI gap → NDVI-only inputs on all years, detrended"):
+1. **Inputs.** Track A uses **no LST, TCI or VHI**. No fitted LST correction is attempted, because it would add free parameters and need climate data.
+2. **Detrending.** Before any z-score or VCI, NDVI is detrended per sub-pixel and calendar month:
+   - a linear trend in year is fitted by OLS on the statistics years, leaving out the row's own year for training-year rows;
+   - for 2004 and 2010, all statistics years are used;
+   - the trend is subtracted and the mean level is kept;
+   - at least 10 years are required.
+   
+   Then `NDVI_z` (detrended) and `VCI` (detrended, with min and max from the same statistics years and leave-own-year-out) are computed.
+3. **Configurations** MA1–MA6 are unchanged in form, with `VARS = [VCI, NDVI_z]` in place of the five variables.
+4. **References** use the same corrected inputs and are computable on every scored row. They are labelled **VCI**, not VHI:
+   - always none and calendar;
+   - **VCI fixed (20/30/40)**, the Kogan cut-offs applied to VCI by sub-pixel majority vote;
+   - **VCI tuned** (one cut-off set from 10–60 in steps of 5, tuned on the fit years, sub-pixel vote).
+   
+   The pass rule is against the best of these.
+5. **Years and folds are unchanged:** 24 training years and 20 folds for the win condition. The test years stay 2004 and 2010, and the test-year rule is not rerun.
+6. **Bridge check** for the new inputs: MODIS against Landsat cell-month and province-month VCI and `NDVI_z` (2014–2026, label-free). Logged; no gate.
+7. **Previous-season inputs (`pp_*`)** of VCI and `NDVI_z` for 2001 use 2000. MOD13Q1 starts on 18 Feb 2000, so April–October 2000 is complete.
