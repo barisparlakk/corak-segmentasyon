@@ -1668,3 +1668,62 @@ The user asked (4 Dec) for every route to be tried, using parallel subagents, wi
   - a lag or previous-season value is missing only when its month lies in an excluded year;
   - a valid sub-pixel needs finite VHI, `NDVI_z` and LST z;
   - the thermal comparison's VCI histograms count valid-VCI sub-pixels.
+
+### Track A round 2 result (run once, Fri 4 Dec 02:44; `s36_modis_vhi_search.py`, `outputs/tables/MB_search_*`, `outputs/models/MB_decision.json`)
+**Recomputed from `MB_search_nested.csv`:**
+
+| | Macro F1 | QWK |
+|---|---|---|
+| **Nested procedure, 19 folds** | **0.362** (SD 0.107) | 0.362 |
+| MODIS VHI Kogan (best reference) | 0.293 | |
+| MODIS VHI tuned | 0.285 | |
+| Always none / calendar | 0.282 | |
+
+- **Difference:** **+0.069** against VHI Kogan.
+- **Wins:** **13 of 16** win folds (15 of 19 in all). **The declared rule is met.**
+- **On the 16 win folds only:** nested 0.351 against VHI Kogan 0.290.
+- **This is exploratory.** The round was designed after round 1 on the same Track A years, so the score is optimistic by an unknown amount.
+- **Own leave-one-year-out:**
+
+  | MB1 | MB2 | MB3 | MB4 | MB5 | MB6 |
+  |---|---|---|---|---|---|
+  | 0.3432 | 0.3496 | 0.3689 | 0.3691 | 0.3692 | 0.3537 |
+
+**Freeze choice:**
+- The committed code applies "best own leave-one-year-out, first listed on an exact tie", which gives **MB5** (R8 analogue on crop + grass means).
+- MB3, MB4 and MB5 lie within 0.0003 of each other. The final model's rule had a 0.001 tie tolerance, which would have given MB3. That tolerance was not written into Track A's rule.
+- **The committed code's choice (MB5) is followed.** Overriding the script's output after the scores were seen would be the larger deviation.
+- **Only MB5 is scored on the test years.**
+
+### Track A round 2: test reading rule (declared before the thermal run, the freeze and any test label)
+**Sets:**
+- **Temporal (the headline):** train cells × 2004 + 2010, pooled. 5,922 cell-months with `n_all` ≥ 20.
+- **Strict:** test cells × 2004 + 2010. 1,218 cell-months.
+
+**Classes on the scored rows** (labels only, recounted):
+
+| Set | Year | None | Mild | Moderate | Severe |
+|---|---|---|---|---|---|
+| Temporal | 2004 | 2,504 | 295 | 162 | 0 |
+| Temporal | 2010 | 763 | 868 | 1,098 | 232 |
+| Strict | 2004 | 502 | 79 | 28 | 0 |
+| Strict | 2010 | 129 | 180 | 213 | 87 |
+
+**References on the test sets:**
+- MODIS VHI Kogan (20/30/40);
+- MODIS VHI tuned (tuned on the 19 training years);
+- **always none**;
+- **calendar** (the majority class per calendar month over the 19 training years).
+
+The last two are computed from labels after the test, by a small script, because `s36 test` reports only the two VHI references.
+
+**Reading** (pooled macro F1):
+- **Confirmed:** MB5 is above **every** reference on **both** the temporal and the strict set.
+- **Partly confirmed:** above every reference on the temporal set only.
+- **Not confirmed:** otherwise.
+
+QWK, per-class recall and per-month accuracy are reported beside these, descriptive only.
+
+**Consequences:**
+- A confirmed MODIS model changes the **reporting only**: the README, the model card and a report note.
+- Replacing R8 as the final model, or changing the web layer, stays the **user's decision**.
