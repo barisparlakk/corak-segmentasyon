@@ -1084,3 +1084,20 @@ No network was trained and no label was used as an input.
 - **R8:** the mean of R2 and R6.
 
 Outputs: `outputs/tables/E2_search_*.csv`. Stop time 08:00 on Fri 4 Dec.
+
+### E round 2 result (run once, Thu 3 Dec; `outputs/tables/E2_search_*.csv`, `E2_search_summary.txt`). The search stops here.
+**Nested procedure:** mean macro F1 **0.392** (SD 0.147) and QWK **0.429**, against VHI tuned's 0.302 and 0.224. It is better in **8 of 11 folds**.
+- **The rule's thresholds are met on paper, with three caveats:**
+  - The list was designed after round 1, so the score is optimistic by an unknown amount.
+  - One of the 8 wins is 2026, the wet year, with QWK 0.000. "Always none" scores 0.50 there, so that win is not skill. Without it, 7 of 10 years are wins.
+  - 2015 is lost by 0.001.
+- **As declared, no test year was scored.**
+- **Selected per outer fold:** R8 five times, R7 three times, R5 twice and R2 once. R8 is the mean of the province ridge with previous-season inputs (R2) and the cell ridge (R6).
+- **Own outer scores** (optimistic): R8 0.423, R5 0.382, R1 0.351, R7 0.349, R4 0.346, R2 0.346, R6 0.337 and R3 0.331. All 8 are above VHI tuned.
+
+**What the two rounds show together (22 configurations in all):**
+- The gain over VHI tuned comes from linear models of SPEI-3 on **province-month satellite means with lags**, plus a cell-level term, with cut-offs tuned out of fold.
+- It does not come from the month indicator, from cut-offs on VHI alone, or from deep learning (D1–D3).
+- The two nested estimates are 0.372 and 0.392, against 0.302. The round-1 estimate is the cleaner one: its list was fixed before any E result.
+- **An honest summary:** about +0.07 macro F1 over VHI tuned in leave-one-year-out CV (round 1, SE about 0.04), from an exploratory search. It is not confirmed on held-out years.
+- **Open for the user:** whether to spend the 2021–22 test years on one frozen E model, R8 or round 1's M5. They can be scored only once.

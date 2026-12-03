@@ -1,0 +1,18 @@
+{
+  "nested_mean": 0.3916858424237095,
+  "wins": 8,
+  "passed": true,
+  "selected_per_fold": [
+    "R5",
+    "R7",
+    "R8",
+    "R5",
+    "R7",
+    "R2",
+    "R8",
+    "R8",
+    "R8",
+    "R8",
+    "R7"
+  ]
+}
