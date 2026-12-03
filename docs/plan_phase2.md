@@ -85,13 +85,24 @@ Everything is in `docs/spec.md`, and all local data is on disk: `data/features` 
 - **Extras:** layer switch, year/month slider, legend in Turkish, a note on the 2025 frost, and download links to the full 30 m COGs.
 - **Hosting:** a Claude artifact or GitHub Pages. Decide on Wed 2 Dec, from the total size.
 
+**Final model** (done overnight Thu 3 → Fri 4 Dec; brief: `docs/goal_final_model_prompt.md`):
+- **Done:**
+  - E round 3 (nested 0.426, no configuration beats R8);
+  - the declared selection chose **R8** (nested CV of the selection 0.392);
+  - the model was frozen, then scored **once** on 2021–22: 0.207 temporal and 0.197 strict, against VHI tuned 0.215 / 0.223 and Kogan 0.242 / 0.274. **Not confirmed.**
+- **Products:** `s28_final_model.py product` writes 91 monthly and 13 season maps plus a CSV. The web map has the "Model tahmini (deneysel)" layer and class strips in the cell chart.
+- **Engineering and documents:**
+  - pytest (16 tests), `requirements.txt` and `requirements-lock.txt`, and a `Makefile`; the fresh-clone check passed;
+  - `docs/model_card.md` and report chapter 7 (`docs/rapor/07_nihai_model.md`).
+- **For the Fri 4 Dec meeting:** present the final model as "best in CV, not better than VHI on the test years". The deep links `?v=model&s=month&y=2021&m=7` (right) and `&y=2022&m=7` (carry-over, wrong) show both cases.
+
 ### Week 3: 14 – 18 Dec (delivery)
 | Day | Work |
 |---|---|
 | **Mon 14 Dec** | **Report:** the project chapters (problem, data, labels and split, VHI baseline, ML/DL results, validation, maps, limits), written from `docs/spec.md`. |
 | **Tue 15 Dec** | **Final deck** in Turkish covering the whole project. Follow the style feedback: plain cards, editorial tables, no stripes or pills. Add a web map demo slide or QR code. |
 | **Wed 16 Dec** | Finish the deck and the report. Save the deck snapshot to `docs/sunum/v5` and export the report. |
-| **Thu 17 Dec** | Rehearse. Check the web map end to end. Fresh-clone check of the README setup. Final commit and tag `v1.0`. |
+| **Thu 17 Dec** | Rehearse. Check the web map end to end. Fresh-clone check of the README setup (first done Fri 4 Dec: `make setup && make test`). Final commit and tag `v1.0`. |
 | **Fri 18 Dec** | **Final presentation / advisor meeting 3.** |
 
 ## Critical files

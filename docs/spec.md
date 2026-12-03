@@ -1211,3 +1211,23 @@ All three fitted the same data with the same deterministic code: same cut-offs, 
   - `outputs/maps/model_YYYY_MM_class.tif` and `model_season_YYYY_class.tif` (COG, embedded colours, `.qml`; same grid as `spei3_*_class.tif`);
   - `outputs/tables/final_model_predictions.csv.gz`.
 - **Model score:** the predicted SPEI-3, shrunk towards the mean by ridge and averaging. It is published as a model score in the CSV only, not drawn on the SPEI-3 axis.
+
+### Final model: web layer, engineering, documents (Fri 4 Dec, 00:00–00:40)
+- **Web map:**
+  - **New layer:** "Model tahmini (deneysel)", by season and by month. Its legend uses the SPEI-3 class ranges, and a note gives the CV and test scores and the limits.
+  - **Cell chart:** two class strips per month, SPEI-3 and the model.
+  - **Checked in the browser pane:**
+    - July 2021 shows mostly severe;
+    - July 2022 and the 2022 season show mild/none, matching `final_model_season_shares.csv`;
+    - a cell click shows the strips, and the model's strip equals the CSV for 2022.
+  - **Console:** the only error is an `AbortError` from an image load that was interrupted by fast slider moves on an earlier page load. It is harmless.
+- **Engineering:**
+  - `tests/`: 16 pytest tests, covering:
+    - `fast_f1` against `s13`, and the cut-off tuning;
+    - the VHI formula, its 5-year rule and the left-out year;
+    - that the GRU has no future leak;
+    - the final model: reload, cut-offs, test and product predictions, satellite-only inputs, and the rebuilt inputs, which need data.
+  - `requirements.txt` pins the direct dependencies; `requirements-lock.txt` is the full freeze; there is a `Makefile` and a `pytest.ini`.
+  - **Fresh clone:** `git clone`, `uv venv --python 3.12`, `uv pip install -r requirements.txt`, then pytest. Result: 15 passed, and 1 data test skipped (data is not in git).
+- **Documents:** `docs/model_card.md`, `docs/rapor/07_nihai_model.md`, the README (final-model row and section, products, setup) and the plan.
+- **Exploratory status:** "PASSED" in `E3_search_summary.txt` / `E3_decision.json` applies the CV pass rule to an exploratory round. It was never a confirmation, and the single test did not confirm it.
