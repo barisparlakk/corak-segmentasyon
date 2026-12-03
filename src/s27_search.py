@@ -7,6 +7,7 @@ if the declared pass rule is met.
 
   python s27_search.py selftest   fast macro F1 equals s13's; cut tuning recovers known cut-offs
   python s27_search.py run        the search (appends to outputs/tables/E_search_*.csv)
+  python s27_search.py run2       round 2 (R1-R8, no month one-hot; never scores test years)
   python s27_search.py diag       round-1 diagnostics: M2/M3/M5 without the month one-hot; wins vs QWK and references
 
 Inputs: satellite only (features.csv.gz): cell-month and province-month means of VHI_clip, VCI, TCI, NDVI_z,
@@ -117,9 +118,13 @@ for m in range(4, 11):
 X["c_vhi3"] = X[[f"c_VHI_clip_{l}" for l in (0, 1, 2)]].mean(axis=1)
 X["p_vhi3"] = X[[f"p_VHI_clip_{l}" for l in (0, 1, 2)]].mean(axis=1)
 X["p_vhi2"] = X[[f"p_VHI_clip_{l}" for l in (0, 1)]].mean(axis=1)
+prev = pm[pm.index.get_level_values(1) >= 4].groupby(level=0)[VARS].mean()     # season mean per year
+for var in VARS:
+    X[f"pp_{var}"] = prev[var].reindex(X.year - 1).values                    # previous season (carry-over)
+FPP = [f"pp_{v}" for v in VARS]
 FC = [f"c_{v}_{l}" for v in VARS for l in (0, 1, 2)]
 FP = [f"p_{v}_{l}" for v in VARS for l in (0, 1, 2)]
-FM = [] if MODE == "diag" else [f"m{m}" for m in range(4, 11)]   # diag: no month one-hot
+FM = [] if MODE in ("diag", "run2") else [f"m{m}" for m in range(4, 11)]   # diag: no month one-hot
 TR = X[X.set == "train"].reset_index(drop=True)
 assert len(TR) == 33642, len(TR)
 YEARS = sorted(TR.year.unique())
@@ -180,9 +185,30 @@ def model_pred(name, D, fit, pred):
         return m.fit(A[fit], D.spei3[fit]).predict(A[pred])
     if name == "M5":
         return 0.5 * model_pred("M2", D, fit, pred) + 0.5 * model_pred("M3", D, fit, pred)
+    # round 2: province ridge variants (feature set, alpha) and the cell ridge
+    lag = [f"p_{v}_{l}" for v in VARS for l in (0, 1, 2)]
+    prov = {"R1": (lag, 10.0), "R2": (lag + FPP, 10.0), "R3": (lag, 30.0),
+            "R4": ([f"p_{v}_{l}" for v in ["VHI_clip", "VCI", "TCI"] for l in (0, 1, 2)], 10.0),
+            "R5": ([f"p_{v}_{l}" for v in ZV for l in (0, 1, 2)], 10.0)}
+    if name in prov:
+        cols, alpha = prov[name]
+        P = D.groupby(["year", "month"]).agg(**{c: (c, "first") for c in cols})
+        tgt = D.loc[fit].groupby(["year", "month"]).spei3.mean()
+        A = design(P.reset_index(), cols, P.index.isin(tgt.index), True)
+        Pi = pd.Series(np.arange(len(P)), index=P.index)
+        yp = Ridge(alpha=alpha).fit(A[Pi.loc[tgt.index].values], tgt.values).predict(A)
+        return yp[Pi.loc[pd.MultiIndex.from_arrays([D.year[pred], D.month[pred]])].values]
+    if name == "R6":
+        A = design(D, FC + FP, fit, True)
+        return Ridge(alpha=10.0).fit(A[fit], D.spei3[fit]).predict(A[pred])
+    if name == "R7":
+        return 0.5 * model_pred("R1", D, fit, pred) + 0.5 * model_pred("R6", D, fit, pred)
+    if name == "R8":
+        return 0.5 * model_pred("R2", D, fit, pred) + 0.5 * model_pred("R6", D, fit, pred)
 
 
-CONFIGS = [f"S{i}" for i in range(1, 10)] + [f"M{i}" for i in range(1, 6)]
+CONFIGS = [f"R{i}" for i in range(1, 9)] if MODE == "run2" else [f"S{i}" for i in range(1, 10)] + [f"M{i}" for i in range(1, 6)]
+PRE = "E2_search" if MODE == "run2" else "E_search"
 
 
 def fit_apply(name, D, fit_years, pred_rows):
@@ -253,9 +279,9 @@ for y in YEARS:
     o = next(r for r in outer_rows if r["year"] == y and r["config"] == best)
     nested.append({"year": y, "selected": best, "inner_macro_F1": inner[best], "macro_F1": o["macro_F1"],
                    "QWK": o["QWK"], "VHI_tuned": ref[y]})
-    pd.DataFrame(inner_rows).to_csv(TAB / "E_search_inner.csv", index=False)
-    pd.DataFrame(outer_rows).to_csv(TAB / "E_search_outer.csv", index=False)
-    pd.DataFrame(nested).to_csv(TAB / "E_search_nested.csv", index=False)
+    pd.DataFrame(inner_rows).to_csv(TAB / f"{PRE}_inner.csv", index=False)
+    pd.DataFrame(outer_rows).to_csv(TAB / f"{PRE}_outer.csv", index=False)
+    pd.DataFrame(nested).to_csv(TAB / f"{PRE}_nested.csv", index=False)
     print(f"  outer {y}: selected {best} (inner {inner[best]:.3f}) -> {o['macro_F1']:.3f} vs VHI tuned {ref[y]:.3f}"
           f"  ({time.time() - t1:.0f} s)", flush=True)
     if pd.Timestamp.now() > STOP:
@@ -266,14 +292,16 @@ N = pd.DataFrame(nested)
 own = pd.DataFrame(outer_rows).groupby("config")[["macro_F1", "QWK"]].mean().sort_values("macro_F1", ascending=False)
 nm, wins = N.macro_F1.mean(), int((N.macro_F1 > N.VHI_tuned).sum())
 passed = nm >= N.VHI_tuned.mean() + 0.03 and wins >= 2 / 3 * len(N)
-L = ["Exploratory search E (s27_search.py): nested leave-one-year-out selection over 14 configurations", "",
+L = [f"Exploratory search {PRE[:2].rstrip('_')} (s27_search.py {MODE}): nested leave-one-year-out selection over {len(CONFIGS)} configurations", "",
      N.round(3).to_string(index=False), "",
      f"nested procedure: mean macro F1 {nm:.3f} (SD {N.macro_F1.std():.3f}), QWK {N.QWK.mean():.3f}; "
      f"VHI tuned {N.VHI_tuned.mean():.3f}; better in {wins}/{len(N)} folds",
      f"declared pass rule (>= +0.03 and >= 2/3 of folds): {'PASSED' if passed else 'not met'}", "",
      "each configuration's own outer score (optimistic if the best is picked after the fact):",
      own.round(3).to_string()]
-if passed:
+if passed and MODE == "run2":
+    L += ["", "round 2: test years are NOT scored (declared); the decision is the user's"]
+if passed and MODE == "run":
     chosen = N.selected.value_counts().idxmax()
     allx = X.reset_index(drop=True)
     is_tr = (allx.set == "train").values
@@ -293,7 +321,7 @@ if passed:
     sc.to_csv(TAB / "E_test_scores.csv", index=False)
     L += ["", f"TEST (scored once, configuration chosen most often: {chosen}):", sc.round(3).to_string(index=False)]
 txt = "\n".join(L)
-(TAB / "E_search_summary.txt").write_text(txt + "\n")
-(MODELS / "E_decision.json").write_text(json.dumps({"nested_mean": nm, "wins": wins, "passed": bool(passed),
+(TAB / f"{PRE}_summary.txt").write_text(txt + "\n")
+(MODELS / f"{PRE.replace('_search', '')}_decision.json").write_text(json.dumps({"nested_mean": nm, "wins": wins, "passed": bool(passed),
                                                      "selected_per_fold": N.selected.tolist()}, indent=2))
 print(txt)

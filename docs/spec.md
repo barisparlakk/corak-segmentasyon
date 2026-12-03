@@ -1067,3 +1067,20 @@ No network was trained and no label was used as an input.
 - **Wins that are not skill:** 6 of the 7 fold wins also beat VHI tuned's QWK. The exception is 2026, a wet year: macro F1 0.455 there, but QWK 0.004, and "always none" scores 0.50.
 - **Uncertainty:** the paired difference to VHI tuned is +0.070, with SD 0.125 and SE 0.038 over 11 folds.
 - **Reading:** a ridge regression of SPEI-3 on province-month satellite means (VHI, VCI, TCI, NDVI z, LST z, with two monthly lags), with cut-offs tuned out of fold, is the first method to score clearly above VHI tuned in this project. The evidence is suggestive, not established: 7 of 11 folds, about 1.8 SE, from a search. It fits the ceiling analysis: the gain comes from recognising each month's province-wide state.
+
+### E round 2 (declared Thu 3 Dec 23:40, after round 1's results; still exploratory)
+**This list was designed after seeing round 1's outer folds on the same 11 years.** Nesting does not remove that, so round 2's nested score is optimistic by an unknown amount.
+
+**A round-2 pass does not unlock 2021–22.** Whether the test years are ever scored for an E model is the user's decision.
+
+**Eight configurations, all without the month one-hot,** with the same nested procedure, cut-off tuning, inputs and rows as round 1:
+- **R1:** province ridge, α = 10, lags 0–2 (M2 without month).
+- **R2:** R1 plus the **previous season's** province means: the previous year's April–October mean of each of the 5 variables. This is a carry-over input, motivated by V3. For 2014 it is filled with the fit-year mean.
+- **R3:** province ridge, α = 30, lags 0–2.
+- **R4:** province ridge, α = 10, lags 0–2, VHI, VCI and TCI only.
+- **R5:** province ridge, α = 10, lags 0–2, NDVI z and LST z only.
+- **R6:** cell ridge, α = 10, with cell and province features (M3 without month).
+- **R7:** the mean of R1 and R6.
+- **R8:** the mean of R2 and R6.
+
+Outputs: `outputs/tables/E2_search_*.csv`. Stop time 08:00 on Fri 4 Dec.
