@@ -1531,3 +1531,33 @@ The user asked (4 Dec) for every route to be tried, using parallel subagents, wi
 5. **Years and folds are unchanged:** 24 training years and 20 folds for the win condition. The test years stay 2004 and 2010, and the test-year rule is not rerun.
 6. **Bridge check** for the new inputs: MODIS against Landsat cell-month and province-month VCI and `NDVI_z` (2014–2026, label-free). Logged; no gate.
 7. **Previous-season inputs (`pp_*`)** of VCI and `NDVI_z` for 2001 use 2000. MOD13Q1 starts on 18 Feb 2000, so April–October 2000 is complete.
+
+### Track A code review, before the search runs (Fri 4 Dec)
+**`s31b_modis_ndvi.py`** (label-free, run; `outputs/tables/M2_*`):
+- **Selftest:** 6 of 6 checks pass, including the leave-one-year-out trend equal to a brute-force polyfit, and the test years never entering a trend or statistic.
+- **Detrending:** the province `NDVI_z` trend goes from +0.69 per decade (r 0.77) to +0.03 (r 0.05).
+- **Bridge (`all` mask), MODIS detrended against Landsat:**
+
+  | Variable | Cell r | Province-month r |
+  |---|---|---|
+  | VCI | 0.768 | 0.857 |
+  | NDVI_z | 0.787 | 0.863 |
+
+  These are a little lower than before detrending (0.79 / 0.90 and 0.81 / 0.92), partly because Landsat is not detrended.
+
+**`s35_modis_search.py`** (selftest only before this commit):
+- **Selftest:** 21 of 21 checks pass. They include:
+  - R2/R6/R8/T2 equal `s27` exactly on `s27`'s frame;
+  - the outer year never enters a fit;
+  - no 2004/2010 row is in the frame (70,200 rows);
+  - the pass-rule boundary at 14/20 wins;
+  - the rerun guards;
+  - freeze writing the test predictions without labels.
+- **Shuffled-label nulls:**
+  - row shuffle: nested 0.244 against the best reference 0.226;
+  - year-block shuffle: nested 0.121 against 0.218. Under a year-structured null, province-wide calls score below "always none".
+- **Freeze rule fixed here:** if the pass rule is met, the configuration with the best **own 24-fold leave-one-year-out** macro F1 is frozen, ties going to the first listed. This is the same rule as the final model's selection.
+- **Interpretations:**
+  - the fitting rows are the scored rows (`n_all` ≥ 20);
+  - MA5/MA6 keep the `all` rows and fill missing cg/rf inputs with the fit mean;
+  - votes use `s13.vote`.

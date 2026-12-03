@@ -1,0 +1,51 @@
+s31b (detrended NDVI only; docs/spec.md Track A amendment items 2, 6, 7). Statistics years (25): 2000-2026 minus [2004, 2010]; MIN_YEARS 10
+masks equal s31's (vhi_subpixel.npz): all 182882, cg 171371, rf 145579; summer-green Otsu threshold 0.309
+cmn_all: 112236 rows (102836 non-buffer); n_all < 20 share: all rows 0.062, non-buffer 0.068, train cells x 24 training years 0.071; c_VCI_0 missing (non-buffer) 0.019; n_mask median (non-buffer) 367
+  n_all vs s31's (which also needed a valid LST): equal 1.000, larger 0.000, smaller 0.000; lt20 share s31 0.062 -> s31b 0.062
+  province April-October mean p_NDVI_z_0: linear trend over statistics years +0.03 per decade, r with year +0.05
+  province April-October mean p_NDVI_z_0_s31: linear trend over statistics years +0.69 per decade, r with year +0.77
+  per year, April-October mean of province-month values (s31b detrended | s31 raw):
+    2000: NDVI_z -0.05 | -0.95; VCI  43.0 |  16.7
+    2001: NDVI_z +0.58 | -0.42; VCI  59.5 |  31.0
+    2002: NDVI_z +0.26 | -0.59; VCI  50.9 |  26.1
+    2003: NDVI_z -0.00 | -0.71; VCI  44.3 |  23.1
+    2004: NDVI_z +0.16 | -0.47; VCI  48.2 |  28.9
+    2005: NDVI_z -0.06 | -0.59; VCI  42.9 |  26.3
+    2006: NDVI_z -0.03 | -0.49; VCI  43.7 |  29.2
+    2007: NDVI_z -0.37 | -0.71; VCI  35.1 |  23.5
+    2008: NDVI_z -0.56 | -0.76; VCI  30.5 |  22.0
+    2009: NDVI_z -0.26 | -0.47; VCI  38.1 |  29.4
+    2010: NDVI_z +0.09 | -0.10; VCI  46.9 |  39.0
+    2011: NDVI_z +0.82 | +0.48; VCI  64.6 |  53.1
+    2012: NDVI_z -0.05 | -0.11; VCI  43.0 |  38.1
+    2013: NDVI_z +0.40 | +0.28; VCI  54.3 |  48.6
+    2014: NDVI_z -0.29 | -0.16; VCI  37.5 |  37.3
+    2015: NDVI_z +0.86 | +0.81; VCI  65.9 |  62.1
+    2016: NDVI_z -0.29 | -0.06; VCI  37.5 |  40.0
+    2017: NDVI_z -0.53 | -0.19; VCI  31.4 |  36.5
+    2018: NDVI_z -0.06 | +0.26; VCI  43.0 |  48.0
+    2019: NDVI_z +0.08 | +0.42; VCI  46.5 |  52.1
+    2020: NDVI_z -0.15 | +0.29; VCI  40.8 |  48.5
+    2021: NDVI_z -1.09 | -0.31; VCI  16.4 |  33.7
+    2022: NDVI_z -0.95 | -0.15; VCI  20.6 |  37.3
+    2023: NDVI_z +0.87 | +1.32; VCI  65.4 |  74.3
+    2024: NDVI_z +0.16 | +0.82; VCI  48.6 |  62.2
+    2025: NDVI_z -0.25 | +0.58; VCI  38.3 |  55.5
+    2026: NDVI_z +1.69 | +2.13; VCI  88.9 | 101.0
+cmn_cg: 112236 rows (102836 non-buffer); n_all < 20 share: all rows 0.062, non-buffer 0.068, train cells x 24 training years 0.071; c_VCI_0 missing (non-buffer) 0.021; n_mask median (non-buffer) 335
+cmn_rf: 112236 rows (102836 non-buffer); n_all < 20 share: all rows 0.062, non-buffer 0.068, train cells x 24 training years 0.071; c_VCI_0 missing (non-buffer) 0.026; n_mask median (non-buffer) 278
+per calendar month (sub-pixels of 'all'): 
+ month  median_slope_per_decade_test_row  valid_share_stat_years  VCI_outside_0_100_stat_years  valid_share_test_years
+     1                             0.026                   0.328                         0.043                   0.384
+     2                             0.025                   0.430                         0.051                   0.401
+     3                             0.031                   0.838                         0.087                   0.911
+     4                             0.033                   0.991                         0.094                   0.997
+     5                             0.037                   1.000                         0.091                   1.000
+     6                             0.032                   1.000                         0.089                   1.000
+     7                             0.022                   1.000                         0.090                   1.000
+     8                             0.020                   1.000                         0.090                   1.000
+     9                             0.019                   1.000                         0.089                   1.000
+    10                             0.012                   0.957                         0.090                   1.000
+    11                             0.011                   0.936                         0.091                   0.948
+    12                             0.017                   0.752                         0.083                   0.645
+run time 37 s
