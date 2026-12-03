@@ -64,6 +64,19 @@ No deep model passed the rule, so no test year was scored.
 
 The CV gain (+0.09) **was not confirmed** on the test years. The model is correct in the severe months of June–July 2021. It is wrong in the 2022 carry-over months: the vegetation was still dry while SPEI-3 was wet. In practice it is a province-month classifier: 97% of cells get the month's modal class. It is published as an experimental layer, and VHI stays the reference classification.
 
+## Phase 3: every route to better scores (4 Dec 2026)
+
+After the final model was not confirmed, four routes were declared in [`docs/spec.md`](docs/spec.md) ("Phase 3") and each was run once. Parallel subagents built the scripts, and each script was reviewed and committed before its single run.
+
+| Track | Question | Result |
+|---|---|---|
+| C `s32_rescore.py` | Does a coarser task show clearer skill? | Binary drought (SPEI-3 < −1): R8 scores 0.697 against VHI tuned's 0.579, but is better in only 6 of 11 years, so the rule is not met. Seasonal classes: no clearer than VHI. An SPEI-12 target: nothing beats "always none" |
+| D `s33_rainfed.py` | Do rainfed-only pixel means help? | No. 0.404 / 0.416 against R8's 0.423 |
+| H `s34_hybrid.py` | Do antecedent climate inputs (carry-over) help? | No. 0.367 against 0.423. Climate persistence alone: 0.123–0.229 |
+| A `s29`–`s35` | Does a 24-year MODIS record (2001–2026) help, with fresh test years 2004 and 2010? | No. Overpass drift in both Terra and Aqua after 2021 left NDVI-only inputs. Score 0.282 against "always none" at 0.269, so the rule is not met and the new test years stay unscored |
+
+**Conclusion:** none of the routes improves on R8 or gives a gain that could be confirmed. The limits are the label and the lack of a consistent thermal record, not the model. On the same years and cells, vegetation-only MODIS scores 0.24 against Landsat VHI's 0.30. 2004 and 2010 remain untouched test years for any future declared model.
+
 ## Products
 
 All products are Cloud-Optimized GeoTIFFs in `outputs/maps/` (about 1.2 GB, not in git; rebuild with `s17`–`s21`):

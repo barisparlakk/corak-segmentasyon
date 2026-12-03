@@ -75,6 +75,14 @@
 7. **Thermal band.** The LST is from uncorrected TOA band 10. Scene-edge weather effects remain in the monthly inputs, and a per-scene correction did not help (Phase 1).
 8. **Missing inputs.** 34.6% of product cell-months have at least one input replaced by its training mean, mostly in April and May: their VHI, VCI and TCI lags fall in March or February, and VHI exists only from April (March has NDVI and LST z only).
 
+9. **Phase 3 found no better route** (4 Dec; `docs/spec.md` "Phase 3"):
+   - a binary or seasonal task;
+   - rainfed-only means;
+   - antecedent climate inputs;
+   - a 24-year MODIS record, where MODIS LST is unusable after 2021 because of the Terra/Aqua overpass drift.
+   
+   R8 stays the final model. Its test result is unchanged.
+
 ## Search history (how this model was found)
 - **The declared candidates did not pass:**
   - Phase 1–2 declared XGBoost and Random Forest: best CV 0.29.

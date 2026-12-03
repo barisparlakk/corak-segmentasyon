@@ -96,6 +96,12 @@ Everything is in `docs/spec.md`, and all local data is on disk: `data/features` 
   - `docs/model_card.md` and report chapter 7 (`docs/rapor/07_nihai_model.md`).
 - **For the Fri 4 Dec meeting:** present the final model as "best in CV, not better than VHI on the test years". The deep links `?v=model&s=month&y=2021&m=7` (right) and `&y=2022&m=7` (carry-over, wrong) show both cases.
 
+**Phase 3: every route to better scores** (Fri 4 Dec, 00:30–02:30, parallel subagents; `docs/spec.md` "Phase 3"):
+- Tracks C (binary and seasonal scoring), D (rainfed means), H (antecedent climate) and A (24-year MODIS record with fresh test years 2004 and 2010) were each declared, then run once.
+- None improves on R8 or meets its rule, so 2004 and 2010 stay unscored.
+- MODIS LST is unusable after 2021 because the Terra and Aqua overpass times drift.
+- The research is effectively frozen early. The kill date (Wed 9 Dec) is no longer needed for research.
+
 ### Week 3: 14 – 18 Dec (delivery)
 | Day | Work |
 |---|---|
