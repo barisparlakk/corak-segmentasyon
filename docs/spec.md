@@ -1648,3 +1648,23 @@ The user asked (4 Dec) for every route to be tried, using parallel subagents, wi
 **Thermal test (descriptive, after the search):** on the same 19 years and rows, MODIS VHI tuned against MODIS VCI tuned (`s35`'s detrended VCI) in leave-one-year-out. This isolates the thermal channel, with the same sensor, rows and folds.
 
 **Run gate:** the agent writes `s31c` (and may run it, since it is label-free) and `s36` with a self-test. The coordinator reviews and commits before the single run.
+
+### Track A round 2 code review, before the run (Fri 4 Dec)
+**`s31c_modis_vhi.py`** (label-free, run):
+- **Selftest:** 6 of 6 checks pass. Perturbing the excluded years and the test years leaves the LST statistics unchanged, and with `s31`'s years it reproduces `s31` exactly.
+- **TCI** is no longer biased: its season mean is about 48, against 26–40 before.
+- **Bridge, 2014–2021, train cells, against Landsat** (cell r | province-month r):
+
+  | Variable | Round 2 | Round 1 |
+  |---|---|---|
+  | VHI_clip | 0.673 \| 0.784 | 0.653 \| 0.760 |
+  | TCI | 0.496 \| 0.662 | 0.459 \| 0.615 |
+
+**`s36_modis_vhi_search.py`:**
+- **Selftest:** 13 of 13 checks pass, including the pass-rule boundary at 11/16 wins, the refusal of 2000/2004/2022 rows, the leak tests and the guards.
+- **Frame:** 56,244 rows.
+- **Shuffled-label nulls:** row shuffle −0.001, year-block shuffle −0.049, against the best reference.
+- **Interpretations:**
+  - a lag or previous-season value is missing only when its month lies in an excluded year;
+  - a valid sub-pixel needs finite VHI, `NDVI_z` and LST z;
+  - the thermal comparison's VCI histograms count valid-VCI sub-pixels.

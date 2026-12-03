@@ -1,0 +1,42 @@
+s31c (Track A round 2, full VHI on stable-overpass years; docs/spec.md). LST statistics years (19): 2001-2021 minus [2004, 2010], leave-own-year-out, MIN_YEARS 10, not detrended; VCI / NDVI_z = s31b (asserted equal to vci_subpixel.npz); excluded years [2000, 2022, 2023, 2024, 2025, 2026] set missing before lags
+masks (s31's): all 182882, cg 171371, rf 145579
+cmv_all: 112236 rows; stable years, non-buffer: n_all < 20 share 0.068, c_VHI_clip_0 missing 0.019; train cells x 19 training years with n_all >= 20: 56244; any lag/pp missing among those: 0.303
+  per year, April-October mean of province-month values: VHI_clip, TCI, LST_TOA_z, VCI, NDVI_z (s31c) | s31's TCI, VHI_clip (drifted statistics)
+    2001: VHI_clip  49.5  TCI  40.9  LST_z +0.28  VCI  59.5  NDVI_z +0.58 | s31 TCI  30.5, VHI_clip  30.9
+    2002: VHI_clip  53.8  TCI  58.4  LST_z -0.35  VCI  50.9  NDVI_z +0.26 | s31 TCI  38.9, VHI_clip  32.6
+    2003: VHI_clip  46.0  TCI  47.5  LST_z +0.05  VCI  44.3  NDVI_z -0.00 | s31 TCI  31.7, VHI_clip  27.9
+    2004: VHI_clip  47.8  TCI  47.7  LST_z +0.03  VCI  48.2  NDVI_z +0.16 | s31 TCI  33.2, VHI_clip  31.1
+    2005: VHI_clip  48.3  TCI  54.0  LST_z -0.19  VCI  42.9  NDVI_z -0.06 | s31 TCI  38.2, VHI_clip  32.3
+    2006: VHI_clip  44.7  TCI  45.2  LST_z +0.16  VCI  43.7  NDVI_z -0.03 | s31 TCI  31.7, VHI_clip  30.8
+    2007: VHI_clip  37.4  TCI  39.4  LST_z +0.37  VCI  35.1  NDVI_z -0.37 | s31 TCI  29.8, VHI_clip  26.9
+    2008: VHI_clip  38.8  TCI  46.7  LST_z +0.10  VCI  30.5  NDVI_z -0.56 | s31 TCI  33.4, VHI_clip  28.1
+    2009: VHI_clip  50.2  TCI  65.8  LST_z -0.55  VCI  38.1  NDVI_z -0.26 | s31 TCI  38.9, VHI_clip  34.4
+    2010: VHI_clip  44.2  TCI  41.6  LST_z +0.28  VCI  46.9  NDVI_z +0.09 | s31 TCI  33.9, VHI_clip  36.4
+    2011: VHI_clip  73.8  TCI  91.4  LST_z -1.50  VCI  64.6  NDVI_z +0.82 | s31 TCI  58.5, VHI_clip  55.3
+    2012: VHI_clip  45.2  TCI  47.0  LST_z +0.07  VCI  43.0  NDVI_z -0.05 | s31 TCI  32.6, VHI_clip  35.5
+    2013: VHI_clip  57.2  TCI  60.9  LST_z -0.45  VCI  54.3  NDVI_z +0.40 | s31 TCI  39.8, VHI_clip  44.1
+    2014: VHI_clip  40.0  TCI  42.6  LST_z +0.25  VCI  37.5  NDVI_z -0.29 | s31 TCI  33.1, VHI_clip  35.0
+    2015: VHI_clip  62.7  TCI  62.2  LST_z -0.49  VCI  65.9  NDVI_z +0.86 | s31 TCI  44.2, VHI_clip  52.4
+    2016: VHI_clip  42.7  TCI  47.7  LST_z +0.04  VCI  37.5  NDVI_z -0.29 | s31 TCI  32.9, VHI_clip  36.4
+    2017: VHI_clip  31.4  TCI  28.9  LST_z +0.70  VCI  31.4  NDVI_z -0.53 | s31 TCI  24.8, VHI_clip  30.9
+    2018: VHI_clip  45.6  TCI  47.8  LST_z +0.03  VCI  43.0  NDVI_z -0.06 | s31 TCI  33.1, VHI_clip  40.6
+    2019: VHI_clip  50.8  TCI  56.3  LST_z -0.25  VCI  46.5  NDVI_z +0.08 | s31 TCI  36.1, VHI_clip  44.0
+    2020: VHI_clip  35.9  TCI  30.0  LST_z +0.69  VCI  40.8  NDVI_z -0.15 | s31 TCI  21.1, VHI_clip  35.1
+    2021: VHI_clip  22.7  TCI  20.0  LST_z +1.02  VCI  16.4  NDVI_z -1.09 | s31 TCI  13.2, VHI_clip  25.1
+cmv_cg: 112236 rows; stable years, non-buffer: n_all < 20 share 0.068, c_VHI_clip_0 missing 0.021; train cells x 19 training years with n_all >= 20: 56244; any lag/pp missing among those: 0.305
+cmv_rf: 112236 rows; stable years, non-buffer: n_all < 20 share 0.068, c_VHI_clip_0 missing 0.026; train cells x 19 training years with n_all >= 20: 56244; any lag/pp missing among those: 0.311
+per calendar month (sub-pixels of 'all', LST statistics years):
+ month  valid_share_stable_stat_years  TCI_outside_0_100  mean_TCI_stat_years  mean_VHI_clip_stat_years
+     1                          0.334              0.105               57.232                    41.977
+     2                          0.435              0.105               44.760                    37.803
+     3                          0.834              0.105               40.645                    42.763
+     4                          0.991              0.104               47.672                    47.672
+     5                          1.000              0.105               50.827                    48.617
+     6                          1.000              0.104               49.022                    45.928
+     7                          1.000              0.104               48.700                    46.296
+     8                          1.000              0.104               47.715                    44.362
+     9                          1.000              0.104               50.004                    45.211
+    10                          0.997              0.104               50.038                    45.183
+    11                          0.988              0.104               45.634                    43.460
+    12                          0.764              0.104               37.333                    35.901
+run time 51 s
