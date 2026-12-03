@@ -1234,3 +1234,161 @@ All three fitted the same data with the same deterministic code: same cut-offs, 
 - **Reference checks in rounds 1–2:** only round 3 recomputed the four references; rounds 1–2 asserted the row count and read VHI tuned from `A_v2_cv_folds.csv`. Round 3's check, on the same rows and folds, together with the control T8 = R8 identical in every fold, covers them.
 - **Correction (00:10):** the first model card and report chapter 7 said the model uses native-temperature labels. That was wrong: it uses the original `labels_cell_month.csv`, and the native labels were a sensitivity check only. Both documents are corrected.
 - **Makefile:** it has no targets for the declared single runs (`s26 run`, `s26d run`, `s27 run/run2/run3`, `s28 freeze/test`). Re-running them would overwrite the committed result tables; `s27`'s stop time would also cut the search short after 08:00 on 4 Dec. Nor does it run the Earth Engine steps, which use quota.
+
+## Phase 3: every route to better scores (declared Fri 4 Dec, before any Phase 3 model, data pull or score)
+**Why.** The frozen R8 was not confirmed on 2021–22 (0.207 against VHI tuned 0.215). The diagnosis from Phases 1–2:
+- the label: ceiling 0.586, within-month VHI–SPEI-3 r 0.01;
+- the sample: about 76 independent training year-months;
+- the 3-month label misses carry-over (V3, 2022) and the late spring response;
+- irrigated and tree pixels are decoupled from drought.
+
+The user asked (4 Dec) for every route to be tried, using parallel subagents, with the coordinator advising. The user also said: continue without asking.
+
+**Rules for all of Phase 3**
+- **Run gate:** each agent writes its script and a self-test on synthetic or shuffled labels, then stops. The coordinator reviews and commits the code, and only then is the real run started, once.
+- Every track below is declared here before its code runs, and each declared run happens once. Scoring scripts refuse to rerun once their result file exists, as `s28` does.
+- Nested leave-one-year-out CV is used wherever a configuration is selected. Cut-offs are tuned on out-of-fold predictions only (`s27.fit_apply`).
+- **Pass rule:** nested mean macro F1 ≥ the best reference's mean + 0.03, and better than that reference in at least 2/3 of the folds.
+- **Separate references.** Each track has its own references on its own rows and folds. Phase 3 numbers from another task, sensor or row set are never compared with 0.392, 0.302 or `A_v2`.
+- **Spent folds.** 2021–22 are spent, and the 11 Landsat folds have been searched 31+ times. Tracks C, D and H on those folds are exploratory, whatever their score.
+- **Frozen files.** The frozen R8, `s27`, `s28` and `config.py` are not changed. New scripts import `s27` with `sys.argv=[argv0, "lib"]`.
+- **Fresh test.** Track A is the only route with a fresh, untouched test.
+- **Process.** Commits stay local and nothing is pushed without the user's OK. Subagents write scripts and outputs; only the coordinator edits this spec and commits.
+
+**Dropped, with reasons:**
+- long lags on Landsat, because round 3's T2 covered them;
+- SPEI-6 classes, already worse in CV (Tue 24 Nov);
+- soil-moisture classes as a target, because their cut-offs would be arbitrary;
+- new deep-learning architectures, because D1–D3 failed;
+- 30 m within-month spatial models, because within-month r is 0.01.
+
+### Track A: a long record with MODIS, 2000–2026 (fresh test years)
+**A1 labels (`s29_labels_long.py`, already run, labels only, no satellite data; `data/climate/labels_long_cell_month.csv`).**
+- SPEI-3 for April–October 2000–2026 comes from `spei3.nc`, whose 1991–2020 reference is fixed. 112,236 rows; the 2014+ rows equal `labels_cell_month.csv`, and the class counts equal `class_counts_by_year.csv`.
+- **Test-year rule, mirroring `s05`:**
+  - eligible years are 2001–2013 (2000 has no satellite lags);
+  - the dry year is the lowest growing-season mean SPEI-3;
+  - the near-normal year has the smallest |mean| among the rest, such that the pair contains all four classes.
+- **Result:** **2010** (−0.83) and **2004** (−0.13), with none 3,853, mild 1,408, moderate 1,509 and severe 328 (`test_years_long.json`).
+- **Training years:** the other 24 years of 2001–2026, including the spent 2021–22. 2000 only supplies lags and the previous season.
+- **Provenance:** the design review (a planning subagent, 4 Dec) had already named the expected pair (2010 + 2004) from a quick look at the label table before this rule was adopted. The rule is the `s05` mirror proposed at the same time; the alternative "dry year + following year" (2010 + 2011) was not taken. Only labels were seen; no satellite data for 2000–2013 existed.
+- **Classes per test set** (non-buffer cells):
+
+  | Set | Year | None | Mild | Moderate | Severe |
+  |---|---|---|---|---|---|
+  | Temporal | 2004 | 2,688 | 326 | 171 | 0 |
+  | Temporal | 2010 | 825 | 930 | 1,184 | 246 |
+  | Strict | 2004 | 531 | 82 | 31 | 0 |
+  | Strict | 2010 | 137 | 187 | 229 | 91 |
+
+  Both sets contain all four classes, but all severe cell-months come from 2010, and the strict set has only 91 of them.
+- **No-skill folds, labels only (computed before any MODIS data):**
+  - In the 24 training folds, "calendar" equals "always none" in every fold, with mean macro F1 0.267: the majority class is "none" in every calendar month.
+  - Four folds are at least 90% "none": **2002 (100%), 2005 (98.9%), 2011 (91.4%) and 2026 (100%)**. There, "always none" scores 0.50–1.00 and any drought call is penalised.
+  - **Declared:** the mean is taken over all 24 folds. The 2/3 win condition is applied over the other **20** folds, because a win or loss in a near-all-none fold says nothing about drought skill. The 24-fold win count is reported beside it.
+- **The sample, honestly:** the year count goes from 11 to 24, but the drought content grows less. Of the 13 added years, only 2006 and 2008 have severe cell-months; most are wet or near-normal.
+- **Rows:** the `s05` cell split stays. Fitting uses train cells × training years. The test sets are temporal (train cells × 2004/2010) and strict (test cells × 2004/2010). Buffer cells are never scored.
+
+**A2 pull (`s30_modis_pull.py`).**
+- **NDVI:** MOD13Q1.061 NDVI, with SummaryQA ≤ 1.
+- **LST:** MOD11A2.061 `LST_Day_1km`, with QC bits 0–1 ∈ {0, 1} and LST error (bits 6–7) ≤ 2 K. Terra only.
+- **Monthly value:** the mean of the valid composites whose start date falls in the month, from Jan 2000 to Sep 2026.
+- **Grid:** `computePixels` on a 0.0025° grid that subdivides the 0.05° climate grid exactly (the `s23` pattern), stored as int16. LST is resampled to this grid by nearest neighbour.
+- **WorldCover:** class fractions are pulled once on the same grid.
+- **Cost check:** `s30 test` times one month first. Abort if the projection is above 20 EECU-h.
+- **Overpass drift:** the monthly mean `Day_view_time` is logged.
+
+**A3 features (`s31_modis_features.py`).**
+- **Pixel z-scores and VHI:**
+  - per sub-pixel and calendar month, NDVI and LST mean, SD, min and max come from the training years, leaving out the row's own year;
+  - for 2004 and 2010, the statistics come from all training years;
+  - at least 10 years are required.
+  - From these: `NDVI_z`, `LST_z`, VCI, TCI, `VHI` = 0.5 VCI + 0.5 TCI, and `VHI_clip` clipped to 0–100.
+- **Disclosure:** the outer fold year's unlabelled satellite values enter the other years' statistics, as in the existing pipeline.
+- **Three masks** (sub-pixel shares from WorldCover):
+  - `all`: tree, shrub, grass and crop ≥ 2/3;
+  - `cg`: crop and grass ≥ 2/3;
+  - `rf`: `cg` minus a MODIS summer-green proxy, using the `s11` rule (Otsu threshold on mean July–August NDVI) from training years only, and below 1,500 m.
+- **Rows and model inputs:**
+  - a scored cell-month needs at least 20 valid `all` sub-pixels;
+  - cell-month and province-month means, the province taken over non-buffer cells;
+  - lags t−1 and t−2 use the real previous months, and previous-season means are April–October of year − 1;
+  - the column names follow `s27` (`c_*`, `p_*`, `pp_*`).
+- **Bridge check, 2014–2026 (no gate, descriptive, label-free):** r of MODIS against Landsat cell-month `VHI_clip` on train cells, per month and pooled. No label is joined at this stage.
+- **Column names:** MODIS LST z is written as `LST_TOA_z`, so `s27`'s column lists apply unchanged; the name is kept for code reuse only (it is MODIS LST, not Landsat TOA).
+
+**A4 search (`s35_modis_search.py`).** Nested leave-one-year-out over the 24 training years. Configurations (MODIS analogues of `s27`'s, same columns and alpha):
+- **MA1:** R2, the province ridge with lags 0–2 and the previous season, α 10.
+- **MA2:** R6, the cell ridge with cell and province lags 0–2, α 10.
+- **MA3:** R8, the mean of MA1 and MA2.
+- **MA4:** T2, the province ridge with lags 0–5 and the previous season, α 10.
+- **MA5:** MA3 with means from the `cg` mask.
+- **MA6:** MA3 with means from the `rf` mask.
+
+**References** on the same rows and folds:
+- always none and calendar, as in `s15`;
+- MODIS VHI Kogan (20/30/40) and MODIS VHI tuned (one cut-off set from 10–60 in steps of 5, tuned on the fit years), both by sub-pixel majority vote as in `s13.majority`, from cells with at least 20 sub-pixels.
+
+**Pass rule:** as above, against the best of these, with the win condition over the 20 folds that are not near-all-none (see A1).
+
+**If it passes:**
+- the selected configuration is frozen on all 24 training years, with cut-offs from inner out-of-fold predictions;
+- then 2004 and 2010 are scored **once**, temporal and strict, against MODIS VHI Kogan and MODIS VHI tuned (tuned on all training years);
+- the script refuses to rerun.
+
+**If it does not pass:** 2004 and 2010 stay unscored.
+
+**Stated in advance:** two test years have little power, so the headline result is the 24-fold nested CV, and the test is the confirmation.
+
+**Amendment window:** configuration fixes are allowed until the end of Sun 6 Dec, before any label is joined to MODIS features, for data defects found in the pull or bridge check. Each is logged here.
+**After the search (descriptive, labelled):** MODIS VHI tuned in leave-one-year-out on the 11 Landsat training years, beside `A_v2`'s 0.302. This joins labels, so it runs only after the configuration list is frozen and the search has run.
+
+### Track C: what is scored (`s32_rescore.py`; 11 Landsat folds, the 33,642 `s27` training rows; exploratory)
+**Out-of-fold predictions:** R8's are regenerated with `s27.fit_apply` (fixed configuration, leave-one-year-out, no selection). The references are recomputed as in `s27.check_references` and asserted equal to `A_v2_cv_folds.csv` on the 4-class task first.
+
+**C1, primary: binary drought, SPEI-3 < −1 (moderate or severe) against not.**
+- **Metric:** 2-class macro F1.
+- **R8:** one cut-off on its predicted SPEI-3, tuned on inner out-of-fold predictions.
+- **References** (pass rule against the best):
+  - always "no drought";
+  - calendar (the majority binary class per calendar month in the fit years);
+  - VHI Kogan (pixel class moderate or severe, i.e. VHI < 30, by pixel majority vote);
+  - VHI tuned (one VHI cut-off from 10–60 in steps of 5, tuned on the fit years, pixel vote).
+- **Caveat:** R8 was chosen on 4-class macro F1 in these same folds, so C1 is optimistic.
+
+**C2, descriptive:**
+- binary drought at SPEI-3 < −0.5;
+- 4-class QWK;
+- seasonal province classes: the class of the province-season mean SPEI-3, against the class of the mean of R8's out-of-fold predictions, with cut-offs re-tuned leave-one-year-out (n = 11, no pass rule).
+
+**C3, a different task:**
+- **Target:** SPEI-12 classes with the same cuts. SPEI-12 is computed from `spei3.nc`'s D with `glo_spei` (`s16` recipe, 1991–2020 reference).
+- **R8 refit** on the SPEI-12 target.
+- **References:** always none, calendar, VHI Kogan, and VHI tuned (tuned to SPEI-12).
+- **Pass rule** reported, labelled "different target, not comparable to SPEI-3".
+
+### Track D: rainfed masking (`s33_rainfed.py`; 11 Landsat folds; exploratory)
+**Amendment:** `s11` said the irrigation proxy is "for reporting only, never as a feature". Here it is used as a **pixel mask** for feature construction, not as a feature.
+- **Masked means:** cell-month and province-month means are recomputed from the rainfed/pasture stratum only: WorldCover crop or grass, and not `irrigated_proxy`.
+- **Rows:** the same as `s27`, so the references stay identical. A cell with no rainfed pixels gets the fit mean.
+- **Configurations:**
+  - **DR1:** R8 on rainfed means, both cell and province.
+  - **DR2:** R8 with rainfed province means and all-pixel cell means.
+- **Selection:** nested over {R8, DR1, DR2}. Each configuration's own leave-one-year-out score is also reported.
+- **Pass rule:** against VHI tuned. Reference check asserted.
+
+### Track H: antecedent climate, a hybrid that is NOT satellite-only (`s34_hybrid.py`; 11 Landsat folds; exploratory, never the main model)
+**Antecedent inputs end at t−3 or earlier**, so they share no month with the SPEI-3 window t−2..t:
+- SPEI-12 at t−3 (covering t−14..t−3);
+- root-zone soil moisture z at t−3, t−4 and t−5 (`soil_moisture_monthly.nc` `sm_root`, z per cell and calendar month against 1991–2020);
+- cell and province means of each.
+
+**Configurations:**
+- **H1:** R8 plus the antecedent inputs.
+- **H2:** antecedent inputs only (cell + province ridge, α 10, built like R8), showing how much is climate persistence.
+
+**References:**
+- the four `A_v2` references;
+- **H0, climate persistence:** SPEI-3 at t−3 with three cut-offs tuned on the fit years.
+
+**Pass rule** against the best of these five. Labelled "hybrid: uses climate inputs that share the data source of the label (CHIRPS, ERA5-Land)".

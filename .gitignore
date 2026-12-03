@@ -32,3 +32,8 @@ outputs/tables/validation_V1_district_years*.csv
 
 # deep-learning arrays, rebuilt by src/s25_dl_dataset.py
 data/dl/
+
+# MODIS pulls and features, rebuilt by src/s30_modis_pull.py and s31_modis_features.py
+data/modis/
+# long label table, rebuilt by src/s29_labels_long.py from spei3.nc
+data/climate/labels_long_cell_month.csv
