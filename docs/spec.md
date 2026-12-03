@@ -858,3 +858,50 @@ Added after a review of the declarations above. No outcome data existed when it 
 
 **Not checked:** the RF and XGBoost cross-validation (v2), and the maps.
 
+
+### D1/D2 dataset and training mechanics, fixed Thu 3 Dec before any deep-learning code ran
+**State when this was written:** no sequence had been built, no network trained, and no deep-learning loss or score had been seen. The facts below come from reading `features.csv.gz` and `s15_models.py` only.
+
+**A correction to the addendum.** The addendum said April's `_lag1` columns are missing in C1 too. That is wrong:
+- `s10` computed `_lag1` before the March rows were dropped, so April's `_lag1` holds **March** values for 58% of pixels.
+- At every later month, `_lag1` equals the previous month's `_z` exactly wherever both exist (max |diff| 0).
+- **So:** to give D1 and D2 the information C1 had, as the shared rule intends ("the sequence replaces the `_lag1` columns"), each sequence gets a **March step**. It holds the five `_z` values from April's `_lag1` columns. VCI, TCI and `VHI_clip` do not exist for March and are always fill values there.
+- Sequences therefore run from March to the target month t: 2 to 8 steps.
+
+**D1 inputs.** The declared list is taken literally:
+- **Per step (8):** `NDVI_z`, `EVI_z`, `SAVI_z`, `NDMI_z`, `LST_TOA_z`, VCI, TCI, `VHI_clip`.
+- **Static, repeated at every step:** elevation, and land cover one-hot over the four WorldCover classes present (10, 20, 30, 40).
+- **No cell means.** C1 in `s15` also had cell means (`ANOM + CELL`). They were not in the declared list, so D1 does not get them, and no variant with them is trained. D2 is the cell-level model.
+- **Missing month** = VHI is NaN, as in `s13`. In those rows every input is NaN too (checked: 44,924 rows, none with any input), so nothing is dropped.
+
+**D2 inputs, per cell-month step:**
+- The 10th, 50th and 90th percentiles (numpy's default linear method) of `NDVI_z`, `LST_TOA_z`, VCI and TCI over the cell's pixels with a valid VHI.
+- Valid share = valid pixels / all fixed pixels in the cell.
+- A step is **missing** when the cell has no valid pixel that month.
+- March step: percentiles of `NDVI_z` and `LST_TOA_z` from April's `_lag1`; VCI and TCI percentiles are fill values.
+
+**Scaling and fill (both models), computed per fold:**
+- Every continuous input is standardised with the mean and SD of the **fold's training rows only**: training cells, the other training years, valid steps. The held-out year never enters.
+- Standardised values are clipped to [−5, 5]. VCI and TCI range from −725 to 1204, because the leave-one-year-out climatology puts a held-out year outside the others' range.
+- **Fill:** a missing input is set to 0 after standardising, i.e. the fold's training mean. For the `_z` features this is close to the anomaly mean of the spec. For VCI, TCI and `VHI_clip` a raw 0 would mean extreme stress, so filling after standardising is the neutral choice.
+- **Missing flag:** one binary input per step, 1 when the step is missing.
+
+**Samples:**
+- A sample is a target month t, April to October, whose own step is valid, with a label.
+- October 2026 has features but no label (CHIRPS ends in September 2026), so it yields no sample.
+- **D1 training samples:** exactly `s15`'s fit rows: at most 12 pixels per cell-month, drawn with seed 0 as `s15` does. The sequence of each comes from the full pixel record.
+- **D1 scoring:** every valid pixel-month of the held-out year, majority vote per cell-month (`s13`). These are the same rows `s15` scored.
+- **D2 training and scoring samples:** cell-months with ≥ 5 valid pixels (the `s13` rule). Training uses the training cells in the other training years.
+
+**Training details the declaration left open:**
+- D1: dropout 0.2 on the GRU output before the linear layer. A one-layer PyTorch GRU ignores its own dropout argument.
+- D2: no dropout, as declared.
+- Batch size 256, shuffled each epoch. The class weights in the cross-entropy are n / (4 · count per class) over the fold's training samples, as in C1.
+- The model after epoch 20 is used: no early stopping.
+- Seeds 0, 1 and 2, softmax averaged, class = argmax.
+- The GRU runs forward only. The prediction for month t is read at step t, so no later month reaches it.
+
+**Checks the dataset must pass before training:**
+- The four references (always none, calendar, VHI Kogan, VHI tuned), recomputed from the sample table, equal `A_v2_cv_folds.csv` in every fold.
+- D2's scored cell-months equal `n_cell_months` in `baseline_scores.csv` for every set.
+- Step t−1 equals `_lag1` at t wherever both exist.
