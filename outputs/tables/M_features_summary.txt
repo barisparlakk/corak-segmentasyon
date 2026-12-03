@@ -1,0 +1,11 @@
+statistics years (25): 2000-2026 minus [2004, 2010]; MIN_YEARS 10
+summer-green Otsu threshold (mean Jul-Aug NDVI, statistics years, 'all' sub-pixels): 0.309; summer-green share of 'all' 0.241, of 'cg' 0.196
+sub-pixels per mask: all 182882, cg 171371, rf 145579
+  rf removes 25792 cg sub-pixels (summer-green below 1500 m)
+cm_all: 112236 rows (102836 non-buffer); share with n_all < 20: all rows 0.062, non-buffer 0.068; c_VHI_clip_0 missing (non-buffer) 0.019; n_mask median (non-buffer) 367
+  lt20 share by month (non-buffer): {4: 0.069, 5: 0.068, 6: 0.068, 7: 0.068, 8: 0.068, 9: 0.068, 10: 0.068}
+cm_cg: 112236 rows (102836 non-buffer); share with n_all < 20: all rows 0.062, non-buffer 0.068; c_VHI_clip_0 missing (non-buffer) 0.021; n_mask median (non-buffer) 335
+  lt20 share by month (non-buffer): {4: 0.069, 5: 0.068, 6: 0.068, 7: 0.068, 8: 0.068, 9: 0.068, 10: 0.068}
+cm_rf: 112236 rows (102836 non-buffer); share with n_all < 20: all rows 0.062, non-buffer 0.068; c_VHI_clip_0 missing (non-buffer) 0.026; n_mask median (non-buffer) 278
+  lt20 share by month (non-buffer): {4: 0.069, 5: 0.068, 6: 0.068, 7: 0.068, 8: 0.068, 9: 0.068, 10: 0.068}
+run time 42 s

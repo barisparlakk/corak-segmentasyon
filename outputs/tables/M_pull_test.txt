@@ -1,0 +1,9 @@
+months 2000-01..2026-09: 321; months with no NDVI or no LST composite: ['2000-01']
+composites per month: NDVI {'min': 1.0, 'max': 2.0}, LST {'min': 2.0, 'max': 4.0}
+static layers: 388 s wall, 775.1 EECU-s
+test month 2025-07 ndvi: missing share in AOI 0.002; valid range -2000..9784
+test month 2025-07 lst: missing share in AOI 0.000; valid range 14773..16081
+test month: 2.7 s wall, 3.54 EECU-s (ee.profilePrinting)
+projection: 320 month requests x 3.54 EECU-s + static 775.1 EECU-s = 0.530 EECU-h (cap 20.0); wall about 0.06 h with 4 threads
+estimate method: EECU-seconds measured by Earth Engine's own profiler (sum of the EECU-s column of ee.profilePrinting) for the test month, times the number of month requests, plus the static pull
+VERDICT: OK to run
