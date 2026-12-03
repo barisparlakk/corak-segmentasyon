@@ -100,7 +100,7 @@ Everything is in `docs/spec.md`, and all local data is on disk: `data/features` 
 - Tracks C (binary and seasonal scoring), D (rainfed means), H (antecedent climate) and A (24-year MODIS record with fresh test years 2004 and 2010) were each declared, then run once.
 - None improves on R8 or meets its rule, so 2004 and 2010 stay unscored.
 - MODIS LST is unusable after 2021 because the Terra and Aqua overpass times drift.
-- The research is effectively frozen early. The kill date (Wed 9 Dec) is no longer needed for research.
+- Track A round 2 (full VHI on the years with a stable Terra overpass, 2001–2021) is declared and runs before the kill date (Wed 9 Dec).
 
 ### Week 3: 14 – 18 Dec (delivery)
 | Day | Work |

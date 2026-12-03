@@ -1599,3 +1599,52 @@ The user asked (4 Dec) for every route to be tried, using parallel subagents, wi
 - a long, consistent thermal record: Landsat 5/7/8 LST back to 1984, at a fixed overpass, but costly at 30 m;
 - a label with memory, judged against an outcome rather than SPEI-3: yields (V1) or soil moisture;
 - 2004 and 2010 remain untouched test years for any future declared model.
+
+### Coordinator check of the Phase 3 numbers (Fri 4 Dec, after all four runs)
+- **Recomputed from the output CSVs, not from the agents' summaries:** every headline number logged above reproduces:
+  - C1: 0.697 against 0.579, 6 wins;
+  - C2: 0.626 against 0.583, 7 wins;
+  - 4-class: 0.423 against 0.302, 8 wins;
+  - D: 0.421 against 0.302, 8 wins;
+  - H: 0.367 against VHI tuned 0.302, 8 wins;
+  - A: 0.282 against always none 0.269, 14 of 20 wins.
+- **Track A rows:** the run used 70,623 rows. An independent recount from `cmn_all` (train cells × 24 years, April–October, `n_all` ≥ 20) gives 70,623. The self-test frame had 70,200 rows because its year-block shuffle moves 2026's labels (no October) onto another year. **No deviation.**
+- **Track A over the 20 win folds only:**
+
+  | | Macro F1 |
+  |---|---|
+  | Nested procedure | 0.247 |
+  | Always none | 0.200 |
+  | VCI fixed | 0.225 |
+  | VCI tuned | 0.239 |
+
+  On those folds the best reference is VCI tuned, and the nested procedure beats it in only 11 of 20. The NDVI-only model is about at the level of the vegetation references, not clearly above them.
+- **Correction to the Track A reading:** "losing the thermal channel costs more than the extra years gain" was a **hypothesis**. The bridge CV changes sensor, resolution, index and detrending at once. Round 2 below tests it.
+
+### Track A round 2: full VHI on the years with a stable Terra overpass (declared Fri 4 Dec, before any round-2 code or feature; exploratory, reuses Track A folds, so optimistic)
+**Why:** only the NDVI-only branch was tried. 2004 and 2010 are still unscored, and the user asked for every route.
+
+**Year tolerance, from view time only** (`M_pull_viewtime.csv`): the April–October mean Terra `Day_view_time` against its 2003–2020 mean (10.975 h).
+- **Stable years:** |deviation| ≤ **10 minutes**: 2001–2021 (+7.0 to −2.9 min).
+- **Excluded:** 2000 (+14.3 min, early mission) and 2022–2026 (−13.9 to −103.7 min).
+
+**Statistics and features (`s31c_modis_vhi.py`, label-free):**
+- **LST:** the mean, SD, min and max per sub-pixel and calendar month come from the **stable statistics years only**: 2001–2021 minus 2004 and 2010, leaving out the row's own year, at least 10 years. LST is not detrended.
+- **NDVI:** VCI and `NDVI_z` are taken from `s31b` (detrended).
+- **Derived:** TCI, VHI = 0.5 VCI + 0.5 TCI, `VHI_clip` and `LST_TOA_z`.
+- **Means, lags and masks:** as in `s31`/`s31b`. Lags or previous-season values that fall in an excluded year (2000) are missing and are filled with the fit mean.
+
+**Training years:**
+- 2001–2021 minus 2004 and 2010, giving **19 years**.
+- The near-all-none folds among them are 2002, 2005 and 2011, so the win condition runs over **16 folds** and the mean over all 19.
+- **Stated in advance:** this loses 2022–2025, including 2025's severe season. The drought content is about the same as Landsat's 11 years, not larger.
+
+**Search (`s36_modis_vhi_search.py`, reusing `s35`'s functions):**
+- **Configurations:** MB1–MB6 = MA1–MA6 in form, with `s27`'s five variables (`VHI_clip`, VCI, TCI, `NDVI_z`, `LST_TOA_z`).
+- **References:** always none, calendar, **MODIS VHI Kogan** (20/30/40) and **MODIS VHI tuned**, both by sub-pixel majority vote from the round-2 VHI.
+- **Rule:** the pass rule against the best of these; on a pass, freeze by best own leave-one-year-out and score 2004 and 2010 once, with refuse-to-rerun guards.
+- **If it does not pass:** 2004 and 2010 stay unscored.
+
+**Thermal test (descriptive, after the search):** on the same 19 years and rows, MODIS VHI tuned against MODIS VCI tuned (`s35`'s detrended VCI) in leave-one-year-out. This isolates the thermal channel, with the same sensor, rows and folds.
+
+**Run gate:** the agent writes `s31c` (and may run it, since it is label-free) and `s36` with a self-test. The coordinator reviews and commits before the single run.

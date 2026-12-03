@@ -75,7 +75,7 @@ After the final model was not confirmed, four routes were declared in [`docs/spe
 | H `s34_hybrid.py` | Do antecedent climate inputs (carry-over) help? | No. 0.367 against 0.423. Climate persistence alone: 0.123–0.229 |
 | A `s29`–`s35` | Does a 24-year MODIS record (2001–2026) help, with fresh test years 2004 and 2010? | No. Overpass drift in both Terra and Aqua after 2021 left NDVI-only inputs. Score 0.282 against "always none" at 0.269, so the rule is not met and the new test years stay unscored |
 
-**Conclusion:** none of the routes improves on R8 or gives a gain that could be confirmed. The limits are the label and the lack of a consistent thermal record, not the model. On the same years and cells, vegetation-only MODIS scores 0.24 against Landsat VHI's 0.30. 2004 and 2010 remain untouched test years for any future declared model.
+**So far:** none of the routes improves on R8 or gives a gain that could be confirmed. Only NDVI-only MODIS was tried in Track A. A second round, with full VHI on the years with a stable Terra overpass (2001–2021), is declared and tests whether the missing thermal channel was the reason. 2004 and 2010 are still unscored.
 
 ## Products
 
