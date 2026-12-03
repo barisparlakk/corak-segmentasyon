@@ -1114,7 +1114,7 @@ Outputs: `outputs/tables/E2_search_*.csv`. Stop time 08:00 on Fri 4 Dec.
 - **What this means:** a CNN on one month's 90 m VHI patch, with references rebuilt per fold, ends up where the VHI threshold rules are, close to VHI Kogan. Spatial texture within a cell adds nothing that the cell's mean VHI does not already carry.
 - **Deep learning overall:** none of D1–D3 passes the rule, and none reaches VHI tuned. The candidates that ran were reported by the Wed 9 Dec kill date, so none is reported as not run.
 
-## Final model (declared Thu 3 Dec 23:45; brief: `docs/goal_final_model_prompt.md`)
+## Final model (declared Thu 3 Dec 23:37, commit ea2e764; brief: `docs/goal_final_model_prompt.md`)
 The user asked for a finished product, built overnight without questions. This section fixes, **before any of it runs**: a last search round, the rule that picks the final model, and the single use of the test years.
 
 ### E round 3 (exploratory; designed after rounds 1–2, so its scores are optimistic by an unknown amount)
@@ -1147,7 +1147,7 @@ Outputs: `outputs/tables/E3_search_*.csv`.
 - **Reporting:** the result is reported as it comes. Nothing about the model changes after it.
 - **The cell-month scoring unit** is the D2 one: the class is predicted per cell-month, on the same cell-months the VHI rules are scored on.
 
-### E round 3 result (run once, Fri 4 Dec 00:10; `outputs/tables/E3_search_*`)
+### E round 3 result (run once, Thu 3 Dec 23:41; `outputs/tables/E3_search_*`)
 - **Checks:** the four references were recomputed on the pixel rows and equal `A_v2_cv_folds.csv` in all 11 folds. The control T8 reproduces round 2's R8 in every fold (own outer mean 0.4225).
 - **Nested selection over T1–T9:** mean macro F1 0.426 (SD 0.155), QWK 0.418, better than VHI tuned (0.302) in 9/11 folds. Six of the 11 outer folds picked the control T8 or the blend T9 that contains R6. Round 3 was designed after rounds 1–2, so this number is optimistic by an unknown amount.
 - **Own outer scores:** T8 0.423, T9 0.409, T4/T6 0.352, T5 0.350, T1 0.319, T2 0.305, T3 0.285, T7 0.275.
