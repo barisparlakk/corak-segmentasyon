@@ -929,3 +929,34 @@ No network was trained and no label was used as an input.
 **Where training runs:** locally, on the M2 Air CPU. `torch` 2.15.0 was added to the venv.
 - **Timing:** measured on random tensors of the fold sizes, before any real training. D1 takes 2.4 s per epoch and D2 0.2 s; on MPS they take 7.0 s and 0.9 s, so the CPU is faster.
 - **Whole cross-validation:** 11 folds × 3 seeds × 20 epochs is about 30 minutes, so Colab is not needed. The planned Colab notebook was not built.
+
+### D3 mechanics, fixed Thu 3 Dec after the go decision and before any D3 data was pulled
+**Go/no-go** (`s26b_d3_probe.py`, `outputs/tables/d3_probe.txt`):
+- One month of chips (July 2019, NDVI and LST, 30 m aggregated to 90 m, whole province) used 511 EECU-seconds as a batch export. Times 76 training year-months, that is 10.8 EECU-hours, against the 60 limit. **Decision: go.**
+- The first probe attempt failed before computing anything: `reduceResolution` needs a default projection, which a composite lacks. Its "NO-GO" line came from that failed task and was not a measurement. The probe was fixed (`setDefaultProjection` to the 30 m grid) and rerun.
+- The D1/D2 CV was running at the time. No D1/D2 score had been seen when this section was written.
+
+**Data (`s26c_d3_data.py`):**
+- **Source:** the `s17` monthly composites, for every season (2014–2026, April–October). NDVI is the median of the Landsat 8/9 L2 scenes, and LST the median of TOA band 10.
+- **Grid:** aggregated from 30 m to 90 m by mean, on the grid with transform [90, 0, 15, 0, −90, 15]. Each 90 m pixel is exactly 3 × 3 pixels of the 30 m grid. Exported as one int16 asset per year, then read locally.
+- **Vegetation mask:** a 90 m pixel counts as vegetation when at least 5 of its 9 30 m pixels are vegetation in `data/ref/vegmask.tif`. Other pixels are missing.
+
+**VHI per fold, the leakage fix:**
+- For fold y and calendar month m, the per-pixel NDVI and LST minimum and maximum come from the **other training years** only. At least 5 valid years are needed, as in `s17`.
+- VCI = 100 (NDVI − min) / (max − min), and TCI = 100 (max − LST) / (max − min). VHI = (VCI + TCI) / 2, clipped to 0–100.
+- If a test year is ever scored, its references use all 11 training years, as in `s10` and `s17`.
+
+**Patches and samples:**
+- **Patch:** 64 × 64 pixels at 90 m (5.76 km), centred on the climate cell's centre. That covers the 0.05° cell (about 5.6 × 4.3 km) plus a small margin.
+- **Two channels:**
+  - VHI, standardised with the mean and SD of the fold's training patches (valid pixels only), clipped to [−5, 5], with missing set to 0;
+  - a valid-pixel mask.
+- **Samples are D2's:** cell-months with ≥ 5 valid sample pixels, which is the `s13` scored set. Training uses the training cells in the other training years. The class is predicted per cell-month directly.
+- **One month only:** D3 has no time sequence. It sees a single month's patch, as declared ("patch CNN").
+
+**Model:**
+- Three convolution blocks: 3 × 3 convolutions with 16, 32 and 64 channels, each followed by ReLU and 2 × 2 max-pooling.
+- Then global average pooling, dropout 0.2 and a linear layer to 4 classes.
+- **Training as D1/D2:** class-weighted cross-entropy, Adam at lr 1e-3, batch 256, 20 epochs, no augmentation, and seeds 0–2 with softmax averaged.
+- The references are recomputed in the same folds and must equal `A_v2_cv_folds.csv`. The pass rule is the same.
+- **Kill date: end of Wed 9 Dec**, as declared.

@@ -1,0 +1,6 @@
+D3 go/no-go probe (s26b_d3_probe.py)
+
+task COMPLETED after 330 s; 
+one month (2019-07, NDVI + LST, 90 m, whole province): 511 EECU-seconds = 0.142 EECU-hours
+scaled to 76 training year-months: 10.8 EECU-hours (limit 60)
+decision: GO
