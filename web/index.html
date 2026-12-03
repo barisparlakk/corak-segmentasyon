@@ -77,6 +77,7 @@
     <p class="note">VHI ile SPEI‑3 yıllar arasında uyumlu (mevsim ortalamaları r = 0,86), ama aynı ay içinde hücreler arası sıralamada uyumsuz (r ≈ 0,01). Hücre grafiği bunu gösterir.</p>
     <p class="note">2025 Nisan–Mayıs: 10–12 Nisan zirai donu; zarar gören meyve ağaçları VHI’da kuraklık gibi görünür.</p>
     <p class="note">Doğrulama: Nisan–Haziran VHI’sı ilçelerin kuru buğday verimini izliyor (r = 0,47; %95 aralık 0,09–0,64, sınırda), SPEI‑3 ile farkı belirsiz. Nisan–Haziran 2022’de 28–100 cm toprak nemi normalin altındaydı (z = −0,56), SPEI‑3 ise normal görünüyordu.</p>
+    <p class="note">Makine ve derin öğrenme: XGBoost, Random Forest, piksel ve hücre GRU’ları ve 90 m yama CNN’i, yıl dışarıda bırakmalı çapraz doğrulamada ayarlı VHI eşiklerini geçemedi (makro F1 0,26–0,29; ayarlı VHI 0,30).</p>
     <p class="note">2026 yağışlı bir yıl; CHIRPS Eylül 2026’da bittiği için Ekim 2026 SPEI‑3 yok.</p>
   </fieldset>
 </aside>
@@ -163,10 +164,11 @@ function drawChart() {
   g += `<line x1="${pl}" x2="${W - pr}" y1="${yS(-0.5)}" y2="${yS(-0.5)}" stroke="#b5532a" stroke-dasharray="2 3" stroke-width=".8"/>`;
   g += `<path d="${path(s.vhi, yV)}" fill="none" stroke="#2f6f9f" stroke-width="1.4"/>`;
   g += `<path d="${path(s.spei3, yS)}" fill="none" stroke="#b5532a" stroke-width="1.4"/>`;
+  if (s.sm) g += `<path d="${path(s.sm, yS)}" fill="none" stroke="#4f7f3a" stroke-width="1.1" stroke-dasharray="3 2"/>`;
   [0, 50, 100].forEach(v => g += `<text x="${pl - 4}" y="${yV(v) + 3}" font-size="9" text-anchor="end" fill="#2f6f9f">${v}</text>`);
   [-3, 0, 3].forEach(v => g += `<text x="${W - pr + 4}" y="${yS(v) + 3}" font-size="9" fill="#b5532a">${v}</text>`);
   el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg>
-    <div class="note"><span style="color:#2f6f9f">━ VHI</span> (sol eksen, kesik çizgi 40) &nbsp; <span style="color:#b5532a">━ SPEI‑3</span> (sağ eksen, kesik çizgi −0,5)</div>`;
+    <div class="note"><span style="color:#2f6f9f">━ VHI</span> (sol eksen, kesik çizgi 40) &nbsp; <span style="color:#b5532a">━ SPEI‑3</span> (sağ eksen, kesik çizgi −0,5) &nbsp; <span style="color:#4f7f3a">┅ Toprak nemi z</span> (0–28 cm, ERA5‑Land, sağ eksen)</div>`;
 }
 
 Promise.all([fetch(D + "layers.json").then(r => r.json()), fetch(D + "series.json").then(r => r.json())]).then(([l, s]) => {

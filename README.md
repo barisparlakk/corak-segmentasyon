@@ -1,7 +1,7 @@
 # ÇORAK: satellite drought detection for Malatya province
 
 Can 30 m Landsat (and Sentinel-2) imagery detect agricultural drought across all of Malatya, Türkiye?
-The ground truth is the climate drought index SPEI-3. A 5-day solo project, 23–27 November 2026.
+The ground truth is the climate drought index SPEI-3. A solo project: phase 1 ran 23–27 November 2026; phase 2 (validation, deep learning, web map, report) runs to 18 December 2026.
 
 - **Target:** SPEI-3 drought class per 0.05° climate cell and month (none > −0.5, mild −0.5 to −1.0, moderate −1.0 to −1.5, severe < −1.5), growing season April–October, 2014–2026.
 - **Baseline:** the Vegetation Health Index (VHI = ½ VCI + ½ TCI) with Kogan's cut-offs 40 / 30 / 20.
@@ -22,6 +22,36 @@ The full specification, every decision and every result, with dates, is in [`doc
 | Per-scene temperature correction | Removes most of the Landsat scene seams in the monthly maps, but does not improve class agreement. Not adopted |
 
 The main conclusion is that the limit is the label: a 5 km climate index compared with 30 m vegetation. It is not the model. At the seasonal scale, VHI is a usable drought signal. Within a month, it does not reproduce SPEI-3's cell-to-cell pattern.
+
+## Phase 2 results (29 Nov – 3 Dec 2026)
+
+Every test below was declared in [`docs/spec.md`](docs/spec.md) before its data was seen, and run once.
+
+**Validation against data from outside the climate label:**
+
+| Test | Result |
+|---|---|
+| V1: spring VHI against TÜİK district yields (dry wheat, 10 districts × 12 years) | r = +0.47 [+0.09, +0.64]: VHI tracks yields, with a thin margin. Against SPEI-3 (r +0.50) the comparison is inconclusive, and no signal beyond SPEI-3 is shown |
+| V2: VHI against ERA5-Land root-zone soil moisture | Through time, it agrees as well as SPEI-3 does (cell-month r 0.51 against 0.53; seasons 0.85 against 0.86). Between cells it is inconclusive, and that reading is sensitive to how the label is built |
+| V3: was 2022 a carry-over year? | Supported, with thin margins. In April–June 2022 the 28–100 cm soil moisture z was −0.56 and SPEI-12 −0.74, while SPEI-3 was +0.46 |
+| The `s02` temperature-smoothing bug | 92.1% of classes are unchanged with native temperatures. Every conclusion stands except V2's between-cell reading |
+
+**Deep learning in the same leave-one-year-out CV** (11 folds; mean macro F1, where VHI tuned is 0.302):
+
+| Candidate | Mean CV macro F1 | Folds better than VHI tuned | Passes? |
+|---|---|---|---|
+| D1 per-pixel GRU (monthly sequences) | 0.257 | 3 / 11 | no |
+| D2 per-cell GRU (cell percentiles) | 0.256 | 1 / 11 | no |
+| D3 patch CNN (64 × 64 VHI patches at 90 m, leave-one-year-out references) | 0.282 | 2 / 11 | no |
+
+No deep model passed the rule, so no test year was scored.
+
+**Exploratory search (not declared; asked for on 3 Dec):**
+- **What was searched:** 22 configurations in two rounds, all selected by nested leave-one-year-out CV. Each held-out year was predicted by the configuration chosen on the other 10 years.
+- **Round 1, the list fixed in advance:** nested macro F1 **0.372**, against 0.302 for VHI tuned. It was better in 7 of 11 folds, so the rule was not met.
+- **Round 2, designed after round 1:** 0.392, better in 8 of 11 folds, but one of those wins (the wet year 2026) has no skill.
+- **What works:** ridge regressions of SPEI-3 on province-month satellite means with two monthly lags, plus a cell-level term, with class cut-offs tuned out of fold.
+- **Status:** this is a lead of about +0.07 (SE about 0.04). It has not been confirmed on the 2021–22 test years, which have not been scored.
 
 **Known effects** (checked, see the spec):
 - **April 2025 frost:** it lowered tree greenness in April–May 2025, which looks like drought in VHI.
@@ -82,6 +112,13 @@ Not in git (rebuilt by the scripts): `data/features/` (pixel-month tables), `dat
 | | `s19_quicklook.py`, `s21_qgis_project.py` | Figures and the QGIS project |
 | Checks | `s08c_lst_corrected.py`, `s22_lst_correction_eval.py` | Per-scene air-temperature correction of the thermal band and its evaluation (not adopted) |
 | Slides | `s12_deck_maps.py` | Maps for the presentation |
+| Phase 2: validation | `s23_validation_data.py`, `s23_soil_moisture.py` | District polygons and predictors, TÜİK district yields (kept local), ERA5-Land soil moisture layers 1–4 |
+| | `s24_validation.py`, `s24b_validation_sm.py` | V1 (VHI vs district yields), V2 (vs soil moisture), V3 (2022 carry-over) |
+| | `s02b_temperature_check.py`, `s24c_sensitivity_native.py` | The `s02` temperature-smoothing check and the sensitivity of every result to it |
+| Phase 2: deep learning | `s25_dl_dataset.py` | Monthly sequences per pixel (D1) and per cell (D2), the same folds and rows as `s15` |
+| | `s26_dl_models.py` | D1 per-pixel GRU and D2 per-cell GRU in the leave-one-year-out CV, with the same pass rule |
+| | `s26b_d3_probe.py`, `s26c_d3_data.py`, `s26d_d3_model.py` | D3 patch CNN: Earth Engine cost probe, 90 m NDVI/LST, leave-one-year-out VHI patches |
+| Web map | `web/build_tiles.py`, `web/index.html` | Static MapLibre map: VHI and SPEI layers, per-cell series, downloads |
 
 ## Running it
 
@@ -92,7 +129,7 @@ Requirements:
 
 ```bash
 python3.12 -m venv .venv && source .venv/bin/activate
-pip install earthengine-api numpy pandas xarray netCDF4 scipy spei scikit-learn xgboost rasterio geopandas shapely matplotlib
+pip install earthengine-api numpy pandas xarray netCDF4 scipy spei scikit-learn xgboost rasterio geopandas shapely matplotlib torch pyproj pillow
 earthengine authenticate
 cd src
 python s01_aoi.py        # then s02 ... s22 in order; each script says what it writes
@@ -113,6 +150,7 @@ Versions used:
 | rasterio | 1.5.2 (GDAL 3.12.2) |
 | geopandas | 1.2.0 |
 | matplotlib | 3.11.2 |
+| torch | 2.15.0 |
 
 Earth Engine Community tier note: the full run used up the 150 EECU-hour monthly quota. `s18_maps.py` therefore fetches the maps in small blocks with retries instead of batch exports.
 

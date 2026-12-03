@@ -1,0 +1,23 @@
+{
+  "best_reference": "VHI tuned",
+  "passing": [],
+  "cv_mean_macro_F1": {
+    "D3 patch CNN": 0.2819,
+    "VHI Kogan": 0.2855,
+    "VHI tuned": 0.3017,
+    "always none": 0.2047,
+    "calendar": 0.2464
+  },
+  "settings": {
+    "epochs": 20,
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "batch": 256,
+    "lr": 0.001,
+    "clip": 5.0,
+    "patch": 64
+  }
+}

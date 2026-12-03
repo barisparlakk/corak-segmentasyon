@@ -1101,3 +1101,15 @@ Outputs: `outputs/tables/E2_search_*.csv`. Stop time 08:00 on Fri 4 Dec.
 - The two nested estimates are 0.372 and 0.392, against 0.302. The round-1 estimate is the cleaner one: its list was fixed before any E result.
 - **An honest summary:** about +0.07 macro F1 over VHI tuned in leave-one-year-out CV (round 1, SE about 0.04), from an exploratory search. It is not confirmed on held-out years.
 - **Open for the user:** whether to spend the 2021–22 test years on one frozen E model, R8 or round 1's M5. They can be scored only once.
+
+### D3 result (run once, Thu 3 Dec; `s26d_d3_model.py`, `outputs/tables/D3_cv_*.csv`, `D3_cv_log.txt`)
+| Method | Mean macro F1 (SD) | QWK | Folds better than VHI tuned |
+|---|---|---|---|
+| VHI tuned (best reference) | 0.302 (0.048) | 0.224 | — |
+| VHI Kogan | 0.285 (0.047) | 0.196 | 2 |
+| **D3 patch CNN** | **0.282 (0.051)** | 0.219 | 2 |
+
+- The references equal `A_v2_cv_folds.csv` in all 11 folds.
+- **D3 does not pass**, so no test set is scored. It wins in 2018 (+0.01) and 2024 (+0.03).
+- **What this means:** a CNN on one month's 90 m VHI patch, with references rebuilt per fold, ends up where the VHI threshold rules are, close to VHI Kogan. Spatial texture within a cell adds nothing that the cell's mean VHI does not already carry.
+- **Deep learning overall:** none of D1–D3 passes the rule, and none reaches VHI tuned. The candidates that ran were reported by the Wed 9 Dec kill date, so none is reported as not run.

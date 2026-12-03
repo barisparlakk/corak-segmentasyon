@@ -1,0 +1,40 @@
+D3: 543 cells, patches 64x64 at 90 m, vegetation share in patches 76.6%; 33642 training-set samples; folds [np.int64(2014), np.int64(2015), np.int64(2016), np.int64(2017), np.int64(2018), np.int64(2019), np.int64(2020), np.int64(2023), np.int64(2024), np.int64(2025), np.int64(2026)]
+  fold 2014: D3 patch CNN 0.25, always none 0.15, calendar 0.11, VHI Kogan 0.29, VHI tuned 0.29; valid pixels in held-out patches 72%  (442 s)
+  fold 2015: D3 patch CNN 0.25, always none 0.31, calendar 0.28, VHI Kogan 0.29, VHI tuned 0.31; valid pixels in held-out patches 73%  (437 s)
+  fold 2016: D3 patch CNN 0.31, always none 0.15, calendar 0.15, VHI Kogan 0.27, VHI tuned 0.31; valid pixels in held-out patches 74%  (434 s)
+  fold 2017: D3 patch CNN 0.31, always none 0.14, calendar 0.29, VHI Kogan 0.34, VHI tuned 0.35; valid pixels in held-out patches 73%  (435 s)
+  fold 2018: D3 patch CNN 0.24, always none 0.20, calendar 0.17, VHI Kogan 0.23, VHI tuned 0.23; valid pixels in held-out patches 74%  (434 s)
+  fold 2019: D3 patch CNN 0.25, always none 0.21, calendar 0.39, VHI Kogan 0.26, VHI tuned 0.28; valid pixels in held-out patches 74%  (455 s)
+  fold 2020: D3 patch CNN 0.29, always none 0.19, calendar 0.21, VHI Kogan 0.39, VHI tuned 0.36; valid pixels in held-out patches 74%  (543 s)
+  fold 2023: D3 patch CNN 0.24, always none 0.21, calendar 0.36, VHI Kogan 0.23, VHI tuned 0.26; valid pixels in held-out patches 73%  (484 s)
+  fold 2024: D3 patch CNN 0.39, always none 0.13, calendar 0.18, VHI Kogan 0.28, VHI tuned 0.36; valid pixels in held-out patches 74%  (465 s)
+  fold 2025: D3 patch CNN 0.34, always none 0.07, calendar 0.07, VHI Kogan 0.31, VHI tuned 0.34; valid pixels in held-out patches 74%  (434 s)
+  fold 2026: D3 patch CNN 0.22, always none 0.50, calendar 0.50, VHI Kogan 0.25, VHI tuned 0.24; valid pixels in held-out patches 73%  (443 s)
+
+references equal A_v2_cv_folds.csv in all 11 folds
+CV summary, best reference: VHI tuned
+             macro_F1           QWK        beats_best_ref_folds
+                 mean    std   mean    std                     
+method                                                         
+D3 patch CNN    0.282  0.051  0.219  0.140                    2
+VHI Kogan       0.285  0.047  0.196  0.166                    2
+VHI tuned       0.302  0.048  0.224  0.157                    0
+always none     0.205  0.115  0.000  0.000                    1
+calendar        0.246  0.130  0.103  0.303                    3
+
+macro F1 per fold:
+method  D3 patch CNN  VHI Kogan  VHI tuned  always none  calendar
+year                                                             
+2014            0.25       0.29       0.29         0.15      0.11
+2015            0.25       0.29       0.31         0.31      0.28
+2016            0.31       0.27       0.31         0.15      0.15
+2017            0.31       0.34       0.35         0.14      0.29
+2018            0.24       0.23       0.23         0.20      0.17
+2019            0.25       0.26       0.28         0.21      0.39
+2020            0.29       0.39       0.36         0.19      0.21
+2023            0.24       0.23       0.26         0.21      0.36
+2024            0.39       0.28       0.36         0.13      0.18
+2025            0.34       0.31       0.34         0.07      0.07
+2026            0.22       0.25       0.24         0.50      0.50
+
+passing: none -> no test set will be scored

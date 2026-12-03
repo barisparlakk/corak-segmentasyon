@@ -68,9 +68,9 @@ Everything is in `docs/spec.md`, and all local data is on disk: `data/features` 
 |---|---|
 | **Mon 7 Dec** | *Done early on Thu 3 Dec: the mechanics were declared in the spec first, then `s25_dl_dataset.py` was built and passed every check (references equal in all 11 folds). Training runs locally on the CPU (~30 min for the whole CV), so no Colab notebook.* `s25_dl_dataset.py`: per-pixel monthly sequences from `features.csv.gz`, with LOYO folds identical to `s15`. Set up the Colab notebook. |
 | **Tue 8 Dec** | *Done early on Thu 3 Dec: D1 0.257 and D2 0.256 against VHI tuned 0.302, so neither passes. D3 probe: 10.8 EECU-h, so go.* Train D1 and D2 in the 11-fold LOYO-CV (`s26_dl_models.py`), scored through `s13_eval.py`. D3 go/no-go: measure EE chip cost on one month. |
-| **Wed 9 Dec** | *Started early on Thu 3 Dec: 90 m data pulled, D3 CV running.* D3 only if it was a go. **Kill date: end of Wed 9 Dec.** Whatever has not passed by then is reported as is. |
-| **Thu 10 Dec** | If a candidate passes, score it **once** on the strict test set. Log everything in the spec. Build web map v2. **Progress deck 2, ready by evening.** |
-| **Fri 11 Dec** | **Advisor meeting 2. Research freeze.** README results table, commit, deck figures (`docs/sunum/make_figures.py`). **Report:** chapters 1–3 and 6 (base map), using the meeting feedback. |
+| **Wed 9 Dec** | *Done early on Thu 3 Dec: D3 0.282, so it does not pass. No deep model passed. An exploratory search, asked for by the user, found a lead of about +0.07 (see the spec). The test years were not scored.* D3 only if it was a go. **Kill date: end of Wed 9 Dec.** Whatever has not passed by then is reported as is. |
+| **Thu 10 Dec** | *Done early on Thu 3 Dec: no declared candidate passed, so nothing was scored on the test set. Web map v2 adds the soil-moisture series and the deep-learning note. No progress deck (decision 1 Dec).* If a candidate passes, score it **once** on the strict test set. Log everything in the spec. Build web map v2. **Progress deck 2, ready by evening.** |
+| **Fri 11 Dec** | *README results table done early on Thu 3 Dec. Still open: the meeting, the research freeze and report chapters 1–3 and 6.* **Advisor meeting 2. Research freeze.** README results table, commit, deck figures (`docs/sunum/make_figures.py`). **Report:** chapters 1–3 and 6 (base map), using the meeting feedback. |
 
 **Deep-learning candidates:** declared in the spec, section "Phase 2", Sun 29 Nov.
 - **D1:** per-pixel model.
