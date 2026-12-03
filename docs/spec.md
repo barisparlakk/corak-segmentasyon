@@ -960,3 +960,30 @@ No network was trained and no label was used as an input.
 - **Training as D1/D2:** class-weighted cross-entropy, Adam at lr 1e-3, batch 256, 20 epochs, no augmentation, and seeds 0–2 with softmax averaged.
 - The references are recomputed in the same folds and must equal `A_v2_cv_folds.csv`. The pass rule is the same.
 - **Kill date: end of Wed 9 Dec**, as declared.
+
+### D1 and D2 result (run once, Thu 3 Dec; `s26_dl_models.py`, `outputs/tables/D_cv_*.csv`, `D_cv_log.txt`)
+**Before the run:**
+- The synthetic self-test passed. A label read at step t was learned (macro F1 0.96). A label from step t+1 could not be (0.24, chance level). Changing later steps left the output at t unchanged.
+- A smoke test with random labels ran end to end.
+- The code was committed (`4ccd2f3`) before the run.
+- **The run was started twice.** It was first started attached to the Claude session. After about 8.5 minutes it was stopped and restarted detached (`nohup` and `caffeinate`), so that it would survive the user logging out. Its log was overwritten before anyone had read it, so no fold result was seen before the restart. The reported numbers come from the second, complete run.
+
+**Result, mean leave-one-year-out macro F1 / QWK over 11 folds:**
+
+| Method | Macro F1 (SD) | QWK | Folds better than VHI tuned |
+|---|---|---|---|
+| VHI tuned (best reference) | 0.302 (0.048) | 0.224 | — |
+| VHI Kogan | 0.285 (0.047) | 0.196 | 2 |
+| **D1 per-pixel GRU** | **0.257 (0.075)** | 0.224 | 3 |
+| **D2 per-cell GRU** | **0.256 (0.047)** | 0.179 | 1 |
+| calendar | 0.246 (0.130) | 0.103 | 3 |
+| always none | 0.205 (0.115) | 0 | 1 |
+| *v2 C1 XGBoost, for comparison (`A_v2_cv_summary.csv`)* | *0.290* | *0.236* | *6* |
+
+- The references equal `A_v2_cv_folds.csv` in all 11 folds, so the folds and rows are the same as v2.
+- **Neither D1 nor D2 passes.** Both are below VHI tuned by about 0.045, against a required margin of +0.03 above it. So no test set is scored.
+- **What the folds show:**
+  - D1 is the most variable method (SD 0.075). It beats VHI tuned clearly in 2018 (0.39 against 0.23) and 2023 (0.34 against 0.26), and loses most in 2014–2015 and 2020.
+  - D2 is steadier but never far above VHI.
+  - Both deep models also score below the v2 XGBoost C1 (0.290).
+- **What this means:** a sequence model over the season, per pixel or per cell, does not recover the cell-month SPEI-3 class better than the VHI threshold rule. This matches the Phase 1 conclusion that the limit is the label, not the learner. D1's QWK equals VHI tuned's (0.224), so its errors are no further off on the ordinal scale, but its class-level F1 is lower.

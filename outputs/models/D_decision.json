@@ -1,0 +1,31 @@
+{
+  "best_reference": "VHI tuned",
+  "passing": [],
+  "cv_mean_macro_F1": {
+    "D1 pixel GRU": 0.2566,
+    "D2 cell GRU": 0.2558,
+    "VHI Kogan": 0.2855,
+    "VHI tuned": 0.3017,
+    "always none": 0.2047,
+    "calendar": 0.2464
+  },
+  "settings": {
+    "epochs": 20,
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "batch": 256,
+    "lr": 0.001,
+    "clip": 5.0,
+    "D1": {
+      "hidden": 32,
+      "dropout": 0.2
+    },
+    "D2": {
+      "hidden": 16,
+      "dropout": 0.0
+    }
+  }
+}
