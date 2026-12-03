@@ -1053,3 +1053,17 @@ No network was trained and no label was used as an input.
 - **If it does not pass:** no test year is scored. Whether to look at the test years anyway is left to the user.
 
 **Stop time:** 08:00 on Fri 4 Dec. Every configuration and fold is appended to `outputs/tables/E_search_*.csv`, failures included. Script: `src/s27_search.py`, run unattended.
+
+### E round 1 result (run once, Thu 3 Dec; `s27_search.py`, `outputs/tables/E_search_*.csv`, `E_search_summary.txt`)
+**Nested procedure:** mean macro F1 **0.372** (SD 0.136) and QWK 0.356, against VHI tuned's 0.302 and 0.224. It is better in **7 of 11 folds**.
+- **The declared pass rule is not met.** The margin, +0.070, is above +0.03, but 7 folds is fewer than 2/3 of 11. **No test year was scored.**
+- **Selected per outer fold:** M5 five times, M3 three times, and M2, M4 and S3 once each. The ridge regressions on province and cell means win almost every inner selection.
+- **Each configuration's own outer score** (optimistic if the best is read after the fact):
+  - M2 0.388, M5 0.385, M3 0.372, M1 0.357, M4 0.345;
+  - every S configuration is ≤ 0.296. Cut-offs alone, on cell or province VHI running means, do not beat VHI tuned.
+
+**Diagnostics, run after the result and labelled as such** (`E_round1_diagnostics.txt`):
+- **Month one-hot.** Without it, the own outer scores are M2 0.351, M3 0.337 and M5 0.349, about 0.035 lower. More than half of the gain over VHI tuned (0.302) remains. So the gain is mostly satellite information at the province level, not a calendar prior. Calendar alone scores 0.246.
+- **Wins that are not skill:** 6 of the 7 fold wins also beat VHI tuned's QWK. The exception is 2026, a wet year: macro F1 0.455 there, but QWK 0.004, and "always none" scores 0.50.
+- **Uncertainty:** the paired difference to VHI tuned is +0.070, with SD 0.125 and SE 0.038 over 11 folds.
+- **Reading:** a ridge regression of SPEI-3 on province-month satellite means (VHI, VCI, TCI, NDVI z, LST z, with two monthly lags), with cut-offs tuned out of fold, is the first method to score clearly above VHI tuned in this project. The evidence is suggestive, not established: 7 of 11 folds, about 1.8 SE, from a search. It fits the ceiling analysis: the gain comes from recognising each month's province-wide state.

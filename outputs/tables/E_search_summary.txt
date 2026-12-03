@@ -1,0 +1,35 @@
+Exploratory search E (s27_search.py): nested leave-one-year-out selection over 14 configurations
+
+ year selected  inner_macro_F1  macro_F1    QWK  VHI_tuned
+ 2014       M3           0.333     0.228 -0.321      0.289
+ 2015       M3           0.374     0.398  0.527      0.306
+ 2016       M5           0.359     0.253  0.169      0.311
+ 2017       M5           0.390     0.565  0.883      0.352
+ 2018       M5           0.417     0.329  0.152      0.230
+ 2019       M5           0.380     0.288  0.092      0.275
+ 2020       M2           0.345     0.592  0.886      0.359
+ 2023       M5           0.431     0.247  0.373      0.255
+ 2024       S3           0.345     0.241  0.357      0.365
+ 2025       M4           0.361     0.494  0.789      0.336
+ 2026       M3           0.381     0.455  0.004      0.241
+
+nested procedure: mean macro F1 0.372 (SD 0.136), QWK 0.356; VHI tuned 0.302; better in 7/11 folds
+declared pass rule (>= +0.03 and >= 2/3 of folds): not met
+
+each configuration's own outer score (optimistic if the best is picked after the fact):
+        macro_F1    QWK
+config                 
+M2         0.388  0.376
+M5         0.385  0.374
+M3         0.372  0.427
+M1         0.357  0.391
+M4         0.345  0.282
+S3         0.296  0.287
+S1         0.288  0.225
+S9         0.279  0.252
+S6         0.277  0.233
+S7         0.271  0.320
+S4         0.271  0.174
+S8         0.266  0.180
+S2         0.261  0.184
+S5         0.241  0.178

@@ -1,0 +1,18 @@
+{
+  "nested_mean": 0.37177637274101705,
+  "wins": 7,
+  "passed": false,
+  "selected_per_fold": [
+    "M3",
+    "M3",
+    "M5",
+    "M5",
+    "M5",
+    "M5",
+    "M2",
+    "M5",
+    "S3",
+    "M4",
+    "M3"
+  ]
+}

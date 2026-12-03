@@ -7,6 +7,7 @@ if the declared pass rule is met.
 
   python s27_search.py selftest   fast macro F1 equals s13's; cut tuning recovers known cut-offs
   python s27_search.py run        the search (appends to outputs/tables/E_search_*.csv)
+  python s27_search.py diag       round-1 diagnostics: M2/M3/M5 without the month one-hot; wins vs QWK and references
 
 Inputs: satellite only (features.csv.gz): cell-month and province-month means of VHI_clip, VCI, TCI, NDVI_z,
 LST_TOA_z at t, t-1, t-2 (March = April's _lag1, _z only). Rows: the 33,642 training cell-months of s13/D2.
@@ -118,7 +119,7 @@ X["p_vhi3"] = X[[f"p_VHI_clip_{l}" for l in (0, 1, 2)]].mean(axis=1)
 X["p_vhi2"] = X[[f"p_VHI_clip_{l}" for l in (0, 1)]].mean(axis=1)
 FC = [f"c_{v}_{l}" for v in VARS for l in (0, 1, 2)]
 FP = [f"p_{v}_{l}" for v in VARS for l in (0, 1, 2)]
-FM = [f"m{m}" for m in range(4, 11)]
+FM = [] if MODE == "diag" else [f"m{m}" for m in range(4, 11)]   # diag: no month one-hot
 TR = X[X.set == "train"].reset_index(drop=True)
 assert len(TR) == 33642, len(TR)
 YEARS = sorted(TR.year.unique())
@@ -196,6 +197,33 @@ def fit_apply(name, D, fit_years, pred_rows):
     cuts = tune(oof[fit], D.cls.values[fit])
     return classify(model_pred(name, D, fit, pred_rows), cuts)
 
+
+# ---------------------------------------------------------------- round-1 diagnostics (labelled, not candidates)
+if MODE == "diag":
+    allref = pd.read_csv(TAB / "A_v2_cv_folds.csv").pivot(index="year", columns="method", values=["macro_F1", "QWK"])
+    out = []
+    for name in ["M2", "M3", "M5"]:
+        for y in YEARS:
+            py = (TR.year == y).values
+            mm = metrics(TR.cls.values[py], fit_apply(name, TR, [z for z in YEARS if z != y], py))
+            out.append({"config": name + " no month", "year": y, "macro_F1": mm["macro_F1"], "QWK": mm["QWK"]})
+    O = pd.DataFrame(out)
+    L = ["Round-1 diagnostics (s27_search.py diag)", "",
+         "1. own outer LOYO score without the month one-hot (with month: M2 0.388, M3 0.372, M5 0.385):",
+         O.groupby("config")[["macro_F1", "QWK"]].mean().round(3).to_string(), ""]
+    N = pd.read_csv(TAB / "E_search_nested.csv").set_index("year")
+    N["VHI_tuned_QWK"] = allref[("QWK", "VHI tuned")]
+    N["always_none"] = allref[("macro_F1", "always none")]
+    N["calendar"] = allref[("macro_F1", "calendar")]
+    win = N.macro_F1 > N.VHI_tuned
+    d = N.macro_F1 - N.VHI_tuned
+    L += ["2. nested E per fold beside the references:", N.round(3).to_string(), "",
+          f"wins on macro F1: {int(win.sum())}/11; of these also better on QWK: {int((win & (N.QWK > N.VHI_tuned_QWK)).sum())}",
+          f"3. paired difference E - VHI tuned: mean {d.mean():+.3f}, SD {d.std():.3f}, SE {d.std() / np.sqrt(len(d)):.3f}"]
+    txt = "\n".join(L)
+    (TAB / "E_round1_diagnostics.txt").write_text(txt + "\n")
+    print(txt)
+    sys.exit(0)
 
 # ---------------------------------------------------------------- nested LOYO search
 ref = pd.read_csv(TAB / "A_v2_cv_folds.csv")
