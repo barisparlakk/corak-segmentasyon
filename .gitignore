@@ -29,3 +29,6 @@ data/validation/raw/
 # TÜİK-derived tables: kept local until TÜİK's reuse terms are confirmed (rebuilt by src/s23_validation_data.py, s24)
 data/validation/yields_*.csv
 outputs/tables/validation_V1_district_years*.csv
+
+# deep-learning arrays, rebuilt by src/s25_dl_dataset.py
+data/dl/

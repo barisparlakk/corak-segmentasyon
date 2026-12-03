@@ -66,7 +66,7 @@ Everything is in `docs/spec.md`, and all local data is on disk: `data/features` 
 ### Week 2: 7 – 11 Dec (deep learning, web map v2, report)
 | Day | Work |
 |---|---|
-| **Mon 7 Dec** | `s25_dl_dataset.py`: per-pixel monthly sequences from `features.csv.gz`, with LOYO folds identical to `s15`. Set up the Colab notebook. |
+| **Mon 7 Dec** | *Done early on Thu 3 Dec: the mechanics were declared in the spec first, then `s25_dl_dataset.py` was built and passed every check (references equal in all 11 folds). Training runs locally on the CPU (~30 min for the whole CV), so no Colab notebook.* `s25_dl_dataset.py`: per-pixel monthly sequences from `features.csv.gz`, with LOYO folds identical to `s15`. Set up the Colab notebook. |
 | **Tue 8 Dec** | Train D1 and D2 in the 11-fold LOYO-CV (`s26_dl_models.py`), scored through `s13_eval.py`. D3 go/no-go: measure EE chip cost on one month. |
 | **Wed 9 Dec** | D3 only if it was a go. **Kill date: end of Wed 9 Dec.** Whatever has not passed by then is reported as is. |
 | **Thu 10 Dec** | If a candidate passes, score it **once** on the strict test set. Log everything in the spec. Build web map v2. **Progress deck 2, ready by evening.** |

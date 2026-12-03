@@ -1,0 +1,9 @@
+D1/D2 dataset checks (s25_dl_dataset.py)
+
+March steps with only some of the five _lag1 values, set missing: 15
+D1: 175877 pixel-years (13529 pixels x 13 years), 1176948 samples, fit rows 402113; valid steps 96.6% (April-October), March 58.3%
+step t-1 vs _lag1 at t (May-October): 1022003 pixel-months, max |diff| 1.8e-06
+spot-check: 2000 samples, every step up to t equals the raw rows
+D2: 7059 cell-years, 48035 samples; per set train 33642, temporal test 6216, spatial test 6916, strict test 1261 = baseline_scores.csv
+references: 4 rules x 11 folds equal A_v2_cv_folds.csv (macro F1 and QWK); VHI tuned mean 0.302
+saved /Users/barisparlak/Desktop/corak/data/dl/corak_dl.npz (46 MB) in 74 s

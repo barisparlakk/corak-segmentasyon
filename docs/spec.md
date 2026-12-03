@@ -905,3 +905,27 @@ Added after a review of the declarations above. No outcome data existed when it 
 - The four references (always none, calendar, VHI Kogan, VHI tuned), recomputed from the sample table, equal `A_v2_cv_folds.csv` in every fold.
 - D2's scored cell-months equal `n_cell_months` in `baseline_scores.csv` for every set.
 - Step t−1 equals `_lag1` at t wherever both exist.
+
+### D1/D2 dataset built (Thu 3 Dec; `s25_dl_dataset.py`, `outputs/tables/dl_dataset_check.txt`)
+No network was trained and no label was used as an input.
+
+**One rule added while building:** 15 April rows have only some of the five `_lag1` values. Their March step is treated as missing, in D1 and in D2's March percentiles. That is 15 of 175,877 pixel-years.
+
+**Every declared check passed:**
+
+| Check | Result |
+|---|---|
+| Four references × 11 folds against `A_v2_cv_folds.csv` | equal in macro F1 and QWK; VHI tuned mean 0.302 |
+| D2 cell-months per set against `baseline_scores.csv` | equal: 33,642 / 6,216 / 6,916 / 1,261 |
+| Step t−1 against `_lag1` at t (May–October) | 1,022,003 pixel-months, max diff 1.8e-6 (float32) |
+| 2,000 random samples against the raw rows | every step up to t equal |
+| October 2026 | no samples |
+
+**Sizes:**
+- **D1:** 175,877 pixel-years (13,529 pixels × 13 years) and 1,176,948 samples, of which 402,113 are `s15` fit rows. 96.6% of April–October steps are valid; 58.3% of March steps.
+- **D2:** 7,059 cell-years and 48,035 samples.
+- The file is `data/dl/corak_dl.npz` (46 MB, gitignored).
+
+**Where training runs:** locally, on the M2 Air CPU. `torch` 2.15.0 was added to the venv.
+- **Timing:** measured on random tensors of the fold sizes, before any real training. D1 takes 2.4 s per epoch and D2 0.2 s; on MPS they take 7.0 s and 0.9 s, so the CPU is faster.
+- **Whole cross-validation:** 11 folds × 3 seeds × 20 epochs is about 30 minutes, so Colab is not needed. The planned Colab notebook was not built.
