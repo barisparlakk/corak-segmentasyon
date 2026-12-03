@@ -1727,3 +1727,17 @@ QWK, per-class recall and per-month accuracy are reported beside these, descript
 **Consequences:**
 - A confirmed MODIS model changes the **reporting only**: the README, the model card and a report note.
 - Replacing R8 as the final model, or changing the web layer, stays the **user's decision**.
+
+### Track A round 2: thermal test (descriptive, run once Fri 4 Dec, before the freeze; `MB_thermal.txt`)
+**Same sensor, rows and folds** (19 years, 56,244 rows), leave-one-year-out:
+
+| | Macro F1 |
+|---|---|
+| MODIS VHI tuned | **0.285** |
+| MODIS detrended VCI tuned | 0.239 |
+| VHI Kogan | 0.293 |
+| VCI fixed | 0.235 |
+
+- **Difference:** VHI minus VCI is **+0.046** (SE 0.016).
+- **Wins:** VHI is better in 15 of 19 folds, and in 12 of the 16 win folds.
+- **Reading:** the hypothesis logged after round 1 is **supported**. The thermal channel carries a real part of the drought signal. Round 1's NDVI-only design is why its search failed.

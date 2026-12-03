@@ -1,0 +1,28 @@
+inputs ready: 48035 cell-months (33642 training), 30 features (2 s)
+DESCRIPTIVE thermal test (docs/spec.md Track A round 2; no pass rule): leave-one-year-out on the same 19 years and 56244 rows; MODIS VHI (s31c) vs MODIS detrended VCI (s31b/s35), each tuned on the other 18 years (cut set 10..60 step 5, sub-pixel vote); Kogan / fixed 20/30/40 beside them.
+
+ year    n  VHI_tuned  VCI_tuned  VHI_Kogan  VCI_fixed  near_all_none
+ 2001 2961      0.247      0.254      0.247      0.213          False
+ 2002 2960      0.225      0.200      0.229      0.226           True
+ 2003 2961      0.162      0.189      0.185      0.211          False
+ 2005 2961      0.193      0.168      0.222      0.227           True
+ 2006 2960      0.343      0.328      0.353      0.339          False
+ 2007 2959      0.222      0.219      0.246      0.205          False
+ 2008 2961      0.315      0.293      0.335      0.254          False
+ 2009 2960      0.262      0.195      0.284      0.257          False
+ 2011 2959      0.485      0.278      0.481      0.248           True
+ 2012 2960      0.201      0.205      0.201      0.182          False
+ 2013 2961      0.365      0.228      0.246      0.203          False
+ 2014 2961      0.298      0.293      0.292      0.256          False
+ 2015 2960      0.233      0.229      0.241      0.228          False
+ 2016 2961      0.197      0.261      0.242      0.207          False
+ 2017 2961      0.370      0.282      0.415      0.300          False
+ 2018 2961      0.273      0.195      0.292      0.172          False
+ 2019 2957      0.329      0.292      0.320      0.228          False
+ 2020 2959      0.365      0.200      0.401      0.306          False
+ 2021 2961      0.336      0.228      0.336      0.206          False
+
+means over 19 folds: VHI tuned 0.285, VCI tuned 0.239 (difference +0.046, SE 0.016); VHI Kogan 0.293, VCI fixed 0.235
+over the 16 folds that are not near-all-none: VHI tuned 0.282, VCI tuned 0.243; VHI tuned better in 12/16 (15/19 over all folds)
+Note: VCI histograms count the valid-VCI sub-pixels of each row (a superset of the valid-VHI sub-pixels).
+
