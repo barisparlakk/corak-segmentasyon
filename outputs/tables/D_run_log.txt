@@ -1,0 +1,49 @@
+inputs ready: 48035 cell-months (33642 training), 30 features (2 s)
+references: 4 rules x 11 folds equal A_v2_cv_folds.csv
+  outer 2014: inner R8 0.334, DR1 0.369, DR2 0.369 -> DR1 0.260  (6 s)
+  outer 2015: inner R8 0.373, DR1 0.409, DR2 0.410 -> DR2 0.609  (6 s)
+  outer 2016: inner R8 0.392, DR1 0.412, DR2 0.413 -> DR2 0.381  (6 s)
+  outer 2017: inner R8 0.308, DR1 0.318, DR2 0.317 -> DR1 0.670  (6 s)
+  outer 2018: inner R8 0.369, DR1 0.379, DR2 0.373 -> DR1 0.315  (6 s)
+  outer 2019: inner R8 0.394, DR1 0.378, DR2 0.362 -> R8 0.178  (7 s)
+  outer 2020: inner R8 0.400, DR1 0.378, DR2 0.378 -> R8 0.580  (6 s)
+  outer 2023: inner R8 0.371, DR1 0.379, DR2 0.378 -> DR1 0.226  (6 s)
+  outer 2024: inner R8 0.400, DR1 0.379, DR2 0.376 -> R8 0.403  (6 s)
+  outer 2025: inner R8 0.387, DR1 0.357, DR2 0.359 -> R8 0.506  (6 s)
+  outer 2026: inner R8 0.316, DR1 0.332, DR2 0.330 -> DR1 0.500  (6 s)
+Track D, rainfed masking (s33_rainfed.py run; docs/spec.md Phase 3, Track D). EXPLORATORY: the 11 Landsat folds are spent (searched 31+ times).
+Rainfed/pasture stratum = WorldCover grass (30) or crop (40) and not irrigated_proxy (s11), used as a pixel mask for feature construction, never as a feature.
+
+rows: 33642 training cell-months (s27.TR), 11 folds 2014-2026
+rainfed pixels: 11146 of 13529 pixels in non-buffer cells
+cell-months without a valid rainfed pixel (DR1 cell inputs filled): 1
+reference check: 4 rules x 11 folds recomputed (s27.check_references) and equal to A_v2_cv_folds.csv
+control: R8 inner and outer scores equal E2_search's R8 in every fold
+run time: 1.6 min (2026-12-04 00:59)
+
+nested leave-one-year-out selection over R8, DR1, DR2 (inner: mean macro F1 of LOYO in the other 10 years):
+ year selected  inner_macro_F1  macro_F1    QWK  VHI_tuned  VHI_tuned_QWK
+ 2014      DR1           0.369     0.260 -0.001      0.289          0.251
+ 2015      DR2           0.410     0.609  0.714      0.306          0.297
+ 2016      DR2           0.413     0.381  0.504      0.311          0.112
+ 2017      DR1           0.318     0.670  0.923      0.352          0.225
+ 2018      DR1           0.379     0.315  0.350      0.230         -0.008
+ 2019       R8           0.394     0.178 -0.239      0.275          0.306
+ 2020       R8           0.400     0.580  0.910      0.359          0.472
+ 2023      DR1           0.379     0.226  0.248      0.255          0.094
+ 2024       R8           0.400     0.403  0.383      0.365          0.388
+ 2025       R8           0.387     0.506  0.730      0.336          0.331
+ 2026      DR1           0.332     0.500 -0.000      0.241         -0.000
+
+nested procedure: mean macro F1 0.421 (SD 0.165), QWK 0.411; VHI tuned 0.302; better in 8/11 folds
+declared pass rule (>= VHI tuned + 0.03 and better in >= 2/3 of folds): PASSED
+
+each configuration's own outer LOYO score (optimistic if the best is picked after the fact):
+        macro_F1    QWK
+config                 
+R8         0.423  0.428
+DR1        0.404  0.407
+DR2        0.416  0.407
+
+Disclosures: irrigated_proxy (s11) was derived from all training years' July-August NDVI, the outer year included (unlabelled satellite data). A rainfed mean needs at least one valid rainfed pixel; a cell-month without one is filled with the fit-row mean (s27.design). Only R8's columns (c_/p_ lags 0-2, pp_) are rebuilt. Test years are NOT scored.
+

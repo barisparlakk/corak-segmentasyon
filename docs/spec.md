@@ -1417,3 +1417,63 @@ The user asked (4 Dec) for every route to be tried, using parallel subagents, wi
   - the province antecedent mean is unweighted over the 547 non-buffer cells;
   - the cell ridges also take the province antecedents, mirroring R6;
   - the best-of-five reference is the one with the highest mean, and wins are counted against it.
+
+### Track C result (run once, Fri 4 Dec 00:56; `s32_rescore.py`, `outputs/tables/C_*`)
+**Checks:** the 4-class references equal `A_v2` (difference 0.0), and R8's out-of-fold classes equal `E2_search_outer` in all 11 folds.
+
+| Task | R8 | Best reference | Difference | R8 wins | Pass rule |
+|---|---|---|---|---|---|
+| **C1 (primary): binary, SPEI-3 < −1, 2-class macro F1** | **0.697** | VHI tuned 0.579 | **+0.118** | **6/11** | **not met** (needs 8/11) |
+| C2: binary, SPEI-3 < −0.5 | 0.626 | VHI Kogan 0.583 | +0.043 | 7/11 | descriptive |
+| C2: 4-class QWK | 0.428 | VHI tuned 0.224 | +0.204 | | descriptive |
+| C3: SPEI-12 4-class (a different task) | 0.359 | always none 0.381 | −0.023 | 6/11 | not met |
+
+- **C1:** the mean gain is large, but R8 loses 5 folds to VHI tuned: 2014, 2018, 2019, 2023 and 2025.
+  - In 2015, 2020 and 2026 R8 scores 0.98–1.00, because it gets "no drought" or "all drought" months right at the province level.
+  - The mean is carried by a few province-wide calls. That is the same pattern as the 4-class result.
+  - R8 has the best drought-class F1 (0.537 against 0.426) and the best balanced accuracy (0.710 against 0.651).
+- **C2, seasonal (n = 11):**
+  - R8: macro F1 0.452, QWK 0.703, accuracy 0.636.
+  - VHI season mean with the same tuning: macro F1 0.479, QWK 0.593, accuracy 0.636.
+  - Correlation with the season-mean SPEI-3: R8 0.831, VHI 0.858.
+  - At the season scale R8 adds nothing clear over VHI.
+- **C3:** with SPEI-12 as the target, nothing beats "always none". Satellite data does not track the 12-month index month by month.
+- **Reading:**
+  - Recasting the task as "drought or not" makes R8's numbers look larger, but does not make its advantage more consistent across years.
+  - No route in Track C meets the declared rule.
+  - These folds are spent, so nothing here would be a confirmation in any case.
+
+### Track D result (run once, Fri 4 Dec 00:59; `s33_rainfed.py`, `outputs/tables/D_rainfed_*`)
+**Checks:** the reference check is equal, and the R8 control equals E2 in every fold.
+
+| | Macro F1 | QWK |
+|---|---|---|
+| Nested over {R8, DR1, DR2} | 0.421 | 0.411 |
+| VHI tuned | 0.302 | |
+| R8, own leave-one-year-out | **0.423** | 0.428 |
+| DR1 (rainfed cell + province), own | 0.404 | 0.407 |
+| DR2 (rainfed province only), own | 0.416 | 0.407 |
+
+- **Wins:** the nested procedure beats VHI tuned in 8 of 11 folds, so the declared rule is formally "PASSED".
+- **Reading: rainfed masking does not help.**
+  - Both rainfed variants score below plain R8 on their own.
+  - The inner selection picked R8 in only 4 of 11 folds. The "pass" is R8's own CV margin over VHI tuned, which is already known and was not confirmed on 2021–22.
+  - Restricting to rainfed pixels removes about 18% of the pixels without giving a cleaner drought signal at the province-month level that the model uses.
+
+### Track H result (run once, Fri 4 Dec 01:00; `s34_hybrid.py`, `outputs/tables/H_hybrid_*`; HYBRID, not satellite-only)
+**Checks:** the reference check is equal, and the date check asserts that every antecedent input is at t−3 or earlier.
+
+| | Macro F1 | QWK |
+|---|---|---|
+| Nested over {H1, H2} (H1 in every fold) | 0.367 | 0.390 |
+| Best reference, VHI tuned | 0.302 | |
+| H1 (R8 + antecedent climate), own | 0.367 | 0.390 |
+| H2 (antecedent climate only), own | 0.123 | −0.084 |
+| H0 (climate persistence, SPEI-3 at t−3) | 0.229 | |
+
+- **Wins:** the nested procedure beats VHI tuned in 8 of 11 folds, so the declared rule is formally "PASSED".
+- **Reading: carry-over inputs make R8 worse.**
+  - H1, at 0.367, is below plain R8 (0.423).
+  - Antecedent climate alone, at 0.123, is below "always none". Climate persistence at t−3, at 0.229, is below VHI.
+  - The 2022-style carry-over seen in V3 does not show up as a usable monthly predictor of SPEI-3. The 3-month label has no memory, so antecedent dryness adds noise to its prediction.
+  - The pass against VHI comes from R8's satellite part.
