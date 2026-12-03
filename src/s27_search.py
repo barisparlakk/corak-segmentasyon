@@ -8,10 +8,13 @@ if the declared pass rule is met.
   python s27_search.py selftest   fast macro F1 equals s13's; cut tuning recovers known cut-offs
   python s27_search.py run        the search (appends to outputs/tables/E_search_*.csv)
   python s27_search.py run2       round 2 (R1-R8, no month one-hot; never scores test years)
+  python s27_search.py run3       round 3 (T1-T9, declared in docs/spec.md "Final model"; never scores test years)
   python s27_search.py diag       round-1 diagnostics: M2/M3/M5 without the month one-hot; wins vs QWK and references
 
 Inputs: satellite only (features.csv.gz): cell-month and province-month means of VHI_clip, VCI, TCI, NDVI_z,
 LST_TOA_z at t, t-1, t-2 (March = April's _lag1, _z only). Rows: the 33,642 training cell-months of s13/D2.
+Round 3 adds province lags 3-5, cell elevation, cell-minus-province anomalies and their 3x3-neighbourhood means.
+Importing this module (from s28_final_model.py) builds the inputs and defines the models without running a search.
 """
 import itertools
 import json
@@ -113,6 +116,24 @@ for lag in (0, 1, 2):
     for var in VARS:
         X[f"c_{var}_{lag}"] = cm[var].reindex(kc).values
         X[f"p_{var}_{lag}"] = pm[var].reindex(kp).values
+for lag in (3, 4, 5):                                              # round 3: longer province lags
+    kp = pd.MultiIndex.from_arrays([X.year, X.month - lag])
+    for var in VARS:
+        X[f"p_{var}_{lag}"] = pm[var].reindex(kp).values
+cg = pd.read_csv(DATA / "climate" / "cells.csv", usecols=["cell_id", "iy", "ix", "elev"]).set_index("cell_id")
+X = X.join(cg, on="cell_id")
+an = cm.sub(pm.reindex(pd.MultiIndex.from_arrays([cm.index.get_level_values(1), cm.index.get_level_values(2)])).values)
+an = an.join(cg[["iy", "ix"]], on="cell_id").reset_index().set_index(["iy", "ix", "year", "month"])[VARS]
+for lag in (0, 1, 2):
+    tot, cnt = np.zeros((len(X), len(VARS))), np.zeros((len(X), len(VARS)))
+    for dy, dx in itertools.product((-1, 0, 1), (-1, 0, 1)):           # 3x3 neighbourhood, available cells only
+        k = pd.MultiIndex.from_arrays([X.iy + dy, X.ix + dx, X.year, X.month - lag])
+        a = an.reindex(k).to_numpy(float)
+        tot += np.nan_to_num(a)
+        cnt += np.isfinite(a)
+    for i, var in enumerate(VARS):
+        X[f"a_{var}_{lag}"] = X[f"c_{var}_{lag}"] - X[f"p_{var}_{lag}"]
+        X[f"n_{var}_{lag}"] = np.where(cnt[:, i] > 0, tot[:, i] / np.maximum(cnt[:, i], 1), np.nan)
 for m in range(4, 11):
     X[f"m{m}"] = (X.month == m).astype(float)
 X["c_vhi3"] = X[[f"c_VHI_clip_{l}" for l in (0, 1, 2)]].mean(axis=1)
@@ -124,7 +145,9 @@ for var in VARS:
 FPP = [f"pp_{v}" for v in VARS]
 FC = [f"c_{v}_{l}" for v in VARS for l in (0, 1, 2)]
 FP = [f"p_{v}_{l}" for v in VARS for l in (0, 1, 2)]
-FM = [] if MODE in ("diag", "run2") else [f"m{m}" for m in range(4, 11)]   # diag: no month one-hot
+FA = [f"a_{v}_{l}" for v in VARS for l in (0, 1, 2)] + ["elev"]       # round 3: anomaly part
+FN = [f"n_{v}_{l}" for v in VARS for l in (0, 1, 2)] + ["elev"]       # round 3: smoothed anomaly part
+FM = [] if MODE != "run" else [f"m{m}" for m in range(4, 11)]   # diag: no month one-hot
 TR = X[X.set == "train"].reset_index(drop=True)
 assert len(TR) == 33642, len(TR)
 YEARS = sorted(TR.year.unique())
@@ -190,14 +213,9 @@ def model_pred(name, D, fit, pred):
     prov = {"R1": (lag, 10.0), "R2": (lag + FPP, 10.0), "R3": (lag, 30.0),
             "R4": ([f"p_{v}_{l}" for v in ["VHI_clip", "VCI", "TCI"] for l in (0, 1, 2)], 10.0),
             "R5": ([f"p_{v}_{l}" for v in ZV for l in (0, 1, 2)], 10.0)}
+    prov["T2"] = ([f"p_{v}_{l}" for v in VARS for l in range(6)] + FPP, 10.0)
     if name in prov:
-        cols, alpha = prov[name]
-        P = D.groupby(["year", "month"]).agg(**{c: (c, "first") for c in cols})
-        tgt = D.loc[fit].groupby(["year", "month"]).spei3.mean()
-        A = design(P.reset_index(), cols, P.index.isin(tgt.index), True)
-        Pi = pd.Series(np.arange(len(P)), index=P.index)
-        yp = Ridge(alpha=alpha).fit(A[Pi.loc[tgt.index].values], tgt.values).predict(A)
-        return yp[Pi.loc[pd.MultiIndex.from_arrays([D.year[pred], D.month[pred]])].values]
+        return prov_ridge(D, *prov[name], fit, pred)
     if name == "R6":
         A = design(D, FC + FP, fit, True)
         return Ridge(alpha=10.0).fit(A[fit], D.spei3[fit]).predict(A[pred])
@@ -205,10 +223,82 @@ def model_pred(name, D, fit, pred):
         return 0.5 * model_pred("R1", D, fit, pred) + 0.5 * model_pred("R6", D, fit, pred)
     if name == "R8":
         return 0.5 * model_pred("R2", D, fit, pred) + 0.5 * model_pred("R6", D, fit, pred)
+    # round 3
+    r2 = prov["R2"][0]
+    if name == "T1":
+        return logit_score(D, r2, fit, pred)
+    if name == "T3":
+        return prov_ridge(D, r2, inner_alpha(D, r2, fit), fit, pred)
+    if name in ("T4", "T5", "T6", "T7"):
+        cols = FN if name in ("T5", "T7") else FA
+        part = prov_ridge(D, r2, inner_alpha(D, r2, fit) if name == "T7" else 10.0, fit, pred)
+        return part + anom_ridge(D, cols, 100.0 if name == "T6" else 10.0, fit, pred)
+    if name == "T8":
+        return model_pred("R8", D, fit, pred)
+    if name == "T9":
+        return 0.5 * model_pred("T4", D, fit, pred) + 0.5 * model_pred("R6", D, fit, pred)
+    raise ValueError(name)
 
 
-CONFIGS = [f"R{i}" for i in range(1, 9)] if MODE == "run2" else [f"S{i}" for i in range(1, 10)] + [f"M{i}" for i in range(1, 6)]
-PRE = "E2_search" if MODE == "run2" else "E_search"
+def prov_ridge(D, cols, alpha, fit, pred):
+    """Ridge of the province-month mean SPEI-3 (fit rows) on province features; returned for the rows `pred`."""
+    from sklearn.linear_model import Ridge
+    P = D.groupby(["year", "month"]).agg(**{c: (c, "first") for c in cols})
+    tgt = D.loc[fit].groupby(["year", "month"]).spei3.mean()
+    A = design(P.reset_index(), cols, P.index.isin(tgt.index), True)
+    Pi = pd.Series(np.arange(len(P)), index=P.index)
+    yp = Ridge(alpha=alpha).fit(A[Pi.loc[tgt.index].values], tgt.values).predict(A)
+    return yp[Pi.loc[pd.MultiIndex.from_arrays([D.year[pred], D.month[pred]])].values]
+
+
+ALPHAS = [1.0, 3.0, 10.0, 30.0, 100.0]
+
+
+def inner_alpha(D, cols, fit):
+    """T3: alpha from ALPHAS with the lowest province-month squared error, leave-one-year-out within the fit years
+    (the same fits as prov_ridge, built once on the province-month table)."""
+    from sklearn.linear_model import Ridge
+    P = D.groupby(["year", "month"]).agg(**{c: (c, "first") for c in cols})
+    tgt = D.loc[fit].groupby(["year", "month"]).spei3.mean()
+    yrs = sorted(tgt.index.get_level_values(0).unique())
+    Pr = P.reset_index()
+    err = np.zeros(len(ALPHAS))
+    for j in yrs:
+        tj = tgt[tgt.index.get_level_values(0) != j]
+        A = design(Pr, cols, P.index.isin(tj.index), True)
+        Pi = pd.Series(np.arange(len(P)), index=P.index)
+        vj = tgt[tgt.index.get_level_values(0) == j]
+        for k, a in enumerate(ALPHAS):
+            yp = Ridge(alpha=a).fit(A[Pi.loc[tj.index].values], tj.values).predict(A[Pi.loc[vj.index].values])
+            err[k] += float(((yp - vj.values) ** 2).sum())
+    return ALPHAS[int(np.argmin(err))]
+
+
+def anom_ridge(D, cols, alpha, fit, pred):
+    """Ridge of the cell's SPEI-3 minus the fit rows' province-month mean, on cell anomaly inputs."""
+    from sklearn.linear_model import Ridge
+    tgt = D.spei3[fit].values - D.loc[fit].groupby(["year", "month"]).spei3.transform("mean").values
+    A = design(D, cols, fit, True)
+    return Ridge(alpha=alpha).fit(A[fit], tgt).predict(A[pred])
+
+
+def logit_score(D, cols, fit, pred):
+    """T1: multinomial logistic regression (C 0.1, balanced classes) of the cell class on province features; the
+    score is the expected class index. All cells of a province-month share the inputs, so the fit uses one row per
+    (province-month, class) weighted by its count, which gives the same likelihood as the cell-level fit."""
+    from sklearn.linear_model import LogisticRegression
+    A = design(D, cols, fit, True)
+    F = D.loc[fit, ["year", "month", "cls"]].assign(r=np.flatnonzero(fit))
+    g = F.groupby(["year", "month", "cls"]).agg(r=("r", "first"), n=("r", "size")).reset_index()
+    nk = F.cls.value_counts()
+    w = g.n.values * (len(F) / (len(nk) * nk.reindex(g.cls).values))     # class_weight "balanced" by hand
+    m = LogisticRegression(C=0.1, max_iter=2000).fit(A[g.r.values], g.cls.values, sample_weight=w)
+    return m.predict_proba(A[pred]) @ m.classes_
+
+
+CONFIGS = {"run2": [f"R{i}" for i in range(1, 9)], "run3": [f"T{i}" for i in range(1, 10)]}.get(
+    MODE, [f"S{i}" for i in range(1, 10)] + [f"M{i}" for i in range(1, 6)])
+PRE = {"run2": "E2_search", "run3": "E3_search"}.get(MODE, "E_search")
 
 
 def fit_apply(name, D, fit_years, pred_rows):
@@ -251,77 +341,128 @@ if MODE == "diag":
     print(txt)
     sys.exit(0)
 
-# ---------------------------------------------------------------- nested LOYO search
-ref = pd.read_csv(TAB / "A_v2_cv_folds.csv")
-ref = ref[ref.method == "VHI tuned"].set_index("year").macro_F1
-inner_rows, outer_rows, nested = [], [], []
-for y in YEARS:
-    t1 = time.time()
-    others = [z for z in YEARS if z != y]
-    inner = {}
-    for name in CONFIGS:
-        try:
-            sc = []
-            for j in others:
-                fy = [z for z in others if z != j]
-                pj = (TR.year == j).values
-                sc.append(fast_f1(TR.cls.values[pj], fit_apply(name, TR, fy, pj)))
-            inner[name] = float(np.mean(sc))
-            py = (TR.year == y).values
-            p = fit_apply(name, TR, others, py)
-            mm = metrics(TR.cls.values[py], p)
-            outer_rows.append({"year": y, "config": name, "macro_F1": mm["macro_F1"], "QWK": mm["QWK"]})
-        except Exception as e:                             # logged, never silently dropped
-            inner[name] = np.nan
-            outer_rows.append({"year": y, "config": name, "macro_F1": np.nan, "QWK": np.nan, "error": repr(e)})
-        inner_rows.append({"year": y, "config": name, "inner_macro_F1": inner[name]})
-    best = max((k for k in inner if np.isfinite(inner[k])), key=lambda k: inner[k])
-    o = next(r for r in outer_rows if r["year"] == y and r["config"] == best)
-    nested.append({"year": y, "selected": best, "inner_macro_F1": inner[best], "macro_F1": o["macro_F1"],
-                   "QWK": o["QWK"], "VHI_tuned": ref[y]})
-    pd.DataFrame(inner_rows).to_csv(TAB / f"{PRE}_inner.csv", index=False)
-    pd.DataFrame(outer_rows).to_csv(TAB / f"{PRE}_outer.csv", index=False)
-    pd.DataFrame(nested).to_csv(TAB / f"{PRE}_nested.csv", index=False)
-    print(f"  outer {y}: selected {best} (inner {inner[best]:.3f}) -> {o['macro_F1']:.3f} vs VHI tuned {ref[y]:.3f}"
-          f"  ({time.time() - t1:.0f} s)", flush=True)
-    if pd.Timestamp.now() > STOP:
-        print("STOP TIME reached: search incomplete", flush=True)
-        sys.exit(1)
 
-N = pd.DataFrame(nested)
-own = pd.DataFrame(outer_rows).groupby("config")[["macro_F1", "QWK"]].mean().sort_values("macro_F1", ascending=False)
-nm, wins = N.macro_F1.mean(), int((N.macro_F1 > N.VHI_tuned).sum())
-passed = nm >= N.VHI_tuned.mean() + 0.03 and wins >= 2 / 3 * len(N)
-L = [f"Exploratory search {PRE[:2].rstrip('_')} (s27_search.py {MODE}): nested leave-one-year-out selection over {len(CONFIGS)} configurations", "",
-     N.round(3).to_string(index=False), "",
-     f"nested procedure: mean macro F1 {nm:.3f} (SD {N.macro_F1.std():.3f}), QWK {N.QWK.mean():.3f}; "
-     f"VHI tuned {N.VHI_tuned.mean():.3f}; better in {wins}/{len(N)} folds",
-     f"declared pass rule (>= +0.03 and >= 2/3 of folds): {'PASSED' if passed else 'not met'}", "",
-     "each configuration's own outer score (optimistic if the best is picked after the fact):",
-     own.round(3).to_string()]
-if passed and MODE == "run2":
-    L += ["", "round 2: test years are NOT scored (declared); the decision is the user's"]
-if passed and MODE == "run":
-    chosen = N.selected.value_counts().idxmax()
-    allx = X.reset_index(drop=True)
-    is_tr = (allx.set == "train").values
-    fitm = is_tr                                            # training cells x training years
-    sel = allx.set.isin(["temporal test", "strict test"]).values
-    D = allx.copy()
-    if chosen.startswith("S"):
-        s = score_fn(chosen)(D, fitm)
-        pred = classify(s[sel], tune(s[fitm], D.cls.values[fitm]))
-    else:
-        oof = np.full(len(D), np.nan)
-        for j in YEARS:
-            oof[(D.year == j).values & fitm] = model_pred(chosen, D, fitm & (D.year != j).values, (D.year == j).values & fitm)
-        pred = classify(model_pred(chosen, D, fitm, sel), tune(oof[fitm], D.cls.values[fitm]))
-    cmx = D.loc[sel, ["cell_id", "year", "month", "cls", "set", "spei3"]].assign(pred=pred)
-    sc = score_table(cmx, f"E {chosen}")
-    sc.to_csv(TAB / "E_test_scores.csv", index=False)
-    L += ["", f"TEST (scored once, configuration chosen most often: {chosen}):", sc.round(3).to_string(index=False)]
-txt = "\n".join(L)
-(TAB / f"{PRE}_summary.txt").write_text(txt + "\n")
-(MODELS / f"{PRE.replace('_search', '')}_decision.json").write_text(json.dumps({"nested_mean": nm, "wins": wins, "passed": bool(passed),
-                                                     "selected_per_fold": N.selected.tolist()}, indent=2))
-print(txt)
+def check_references():
+    """Hard rule: the four reference rules recomputed on the pixel rows equal A_v2_cv_folds.csv in every fold."""
+    from s13_eval import MIN_PIX, majority, vote
+    s1 = pd.DataFrame({k[3:]: d[k] for k in d.files if k.startswith("s1_")}).rename(
+        columns={"cell": "cell_id", "vhi": "VHI_clip"})
+    s1["set"] = np.array(SETS)[s1.set]
+    tr = s1[s1.set == "train"]
+
+    def tune_cuts(df):                                   # copied from s15_models.py
+        g = df.groupby(["cell_id", "year", "month"], sort=True)
+        gid, ng, yy = g.ngroup().values, g.ngroups, g.cls.first().values
+        best = (-1, (20, 30, 40))
+        for cuts in itertools.combinations(np.arange(10, 65, 5), 3):
+            p, n = vote(gid, ng, np.digitize(df.VHI_clip.values, cuts))
+            f1 = metrics(yy[n >= MIN_PIX], p[n >= MIN_PIX])["macro_F1"]
+            if f1 > best[0]:
+                best = (f1, cuts)
+        return best[1]
+
+    res = []
+    for y in YEARS:
+        va, other = tr[tr.year == y], tr[tr.year != y]
+        cal = other.groupby(["cell_id", "year", "month"]).cls.first().reset_index()
+        cal = cal.groupby("month").cls.agg(lambda q: q.value_counts().idxmax())
+        pred = {"always none": np.full(len(va), 3), "calendar": va.month.map(cal).values,
+                "VHI Kogan": np.digitize(va.VHI_clip, [20, 30, 40]),
+                "VHI tuned": np.digitize(va.VHI_clip, tune_cuts(other))}
+        for name, p in pred.items():
+            c = majority(va.assign(p=p), "p")
+            res.append({"year": y, "method": name, **metrics(c.cls.values, c.pred.values)})
+    res = pd.DataFrame(res).merge(pd.read_csv(TAB / "A_v2_cv_folds.csv"), on=["year", "method"], suffixes=("", "_s15"))
+    assert len(res) == 44 and np.allclose(res.macro_F1, res.macro_F1_s15) and np.allclose(res.QWK, res.QWK_s15), \
+        "references differ from A_v2_cv_folds.csv"
+    print("references: 4 rules x 11 folds equal A_v2_cv_folds.csv", flush=True)
+
+
+# ---------------------------------------------------------------- nested LOYO search
+def search():
+    ref = pd.read_csv(TAB / "A_v2_cv_folds.csv")
+    ref = ref[ref.method == "VHI tuned"].set_index("year").macro_F1
+    inner_rows, outer_rows, nested = [], [], []
+    for y in YEARS:
+        t1 = time.time()
+        others = [z for z in YEARS if z != y]
+        inner = {}
+        for name in CONFIGS:
+            try:
+                sc = []
+                for j in others:
+                    fy = [z for z in others if z != j]
+                    pj = (TR.year == j).values
+                    sc.append(fast_f1(TR.cls.values[pj], fit_apply(name, TR, fy, pj)))
+                inner[name] = float(np.mean(sc))
+                py = (TR.year == y).values
+                p = fit_apply(name, TR, others, py)
+                mm = metrics(TR.cls.values[py], p)
+                outer_rows.append({"year": y, "config": name, "macro_F1": mm["macro_F1"], "QWK": mm["QWK"]})
+            except Exception as e:                             # logged, never silently dropped
+                inner[name] = np.nan
+                outer_rows.append({"year": y, "config": name, "macro_F1": np.nan, "QWK": np.nan, "error": repr(e)})
+            inner_rows.append({"year": y, "config": name, "inner_macro_F1": inner[name]})
+        best = max((k for k in inner if np.isfinite(inner[k])), key=lambda k: inner[k])
+        o = next(r for r in outer_rows if r["year"] == y and r["config"] == best)
+        nested.append({"year": y, "selected": best, "inner_macro_F1": inner[best], "macro_F1": o["macro_F1"],
+                       "QWK": o["QWK"], "VHI_tuned": ref[y]})
+        pd.DataFrame(inner_rows).to_csv(TAB / f"{PRE}_inner.csv", index=False)
+        pd.DataFrame(outer_rows).to_csv(TAB / f"{PRE}_outer.csv", index=False)
+        pd.DataFrame(nested).to_csv(TAB / f"{PRE}_nested.csv", index=False)
+        print(f"  outer {y}: selected {best} (inner {inner[best]:.3f}) -> {o['macro_F1']:.3f} vs VHI tuned {ref[y]:.3f}"
+              f"  ({time.time() - t1:.0f} s)", flush=True)
+        if pd.Timestamp.now() > STOP:
+            print("STOP TIME reached: search incomplete", flush=True)
+            sys.exit(1)
+
+    N = pd.DataFrame(nested)
+    own = pd.DataFrame(outer_rows).groupby("config")[["macro_F1", "QWK"]].mean().sort_values("macro_F1", ascending=False)
+    nm, wins = N.macro_F1.mean(), int((N.macro_F1 > N.VHI_tuned).sum())
+    passed = nm >= N.VHI_tuned.mean() + 0.03 and wins >= 2 / 3 * len(N)
+    L = [f"Exploratory search {PRE[:2].rstrip('_')} (s27_search.py {MODE}): nested leave-one-year-out selection over {len(CONFIGS)} configurations", "",
+         N.round(3).to_string(index=False), "",
+         f"nested procedure: mean macro F1 {nm:.3f} (SD {N.macro_F1.std():.3f}), QWK {N.QWK.mean():.3f}; "
+         f"VHI tuned {N.VHI_tuned.mean():.3f}; better in {wins}/{len(N)} folds",
+         f"declared pass rule (>= +0.03 and >= 2/3 of folds): {'PASSED' if passed else 'not met'}", "",
+         "each configuration's own outer score (optimistic if the best is picked after the fact):",
+         own.round(3).to_string()]
+    if MODE == "run3":                                      # declared control: T8 must reproduce round 2's R8
+        r8 = pd.read_csv(TAB / "E2_search_outer.csv").query("config == 'R8'").set_index("year").macro_F1
+        t8 = pd.DataFrame(outer_rows).query("config == 'T8'").set_index("year").macro_F1
+        same = bool(np.allclose(t8.sort_index().values, r8.sort_index().values, atol=1e-12))
+        L += ["", f"control T8 = R8: own outer mean {t8.mean():.4f} vs round 2 {r8.mean():.4f}; identical in every fold: {same}",
+              "round 3 was designed after rounds 1-2 (its scores are optimistic); test years are NOT scored here"]
+        assert same, "T8 does not reproduce R8"
+    if passed and MODE == "run2":
+        L += ["", "round 2: test years are NOT scored (declared); the decision is the user's"]
+    if passed and MODE == "run":
+        chosen = N.selected.value_counts().idxmax()
+        allx = X.reset_index(drop=True)
+        is_tr = (allx.set == "train").values
+        fitm = is_tr                                            # training cells x training years
+        sel = allx.set.isin(["temporal test", "strict test"]).values
+        D = allx.copy()
+        if chosen.startswith("S"):
+            s = score_fn(chosen)(D, fitm)
+            pred = classify(s[sel], tune(s[fitm], D.cls.values[fitm]))
+        else:
+            oof = np.full(len(D), np.nan)
+            for j in YEARS:
+                oof[(D.year == j).values & fitm] = model_pred(chosen, D, fitm & (D.year != j).values, (D.year == j).values & fitm)
+            pred = classify(model_pred(chosen, D, fitm, sel), tune(oof[fitm], D.cls.values[fitm]))
+        cmx = D.loc[sel, ["cell_id", "year", "month", "cls", "set", "spei3"]].assign(pred=pred)
+        sc = score_table(cmx, f"E {chosen}")
+        sc.to_csv(TAB / "E_test_scores.csv", index=False)
+        L += ["", f"TEST (scored once, configuration chosen most often: {chosen}):", sc.round(3).to_string(index=False)]
+    txt = "\n".join(L)
+    (TAB / f"{PRE}_summary.txt").write_text(txt + "\n")
+    (MODELS / f"{PRE.replace('_search', '')}_decision.json").write_text(json.dumps({"nested_mean": nm, "wins": wins, "passed": bool(passed),
+                                                         "selected_per_fold": N.selected.tolist()}, indent=2))
+    print(txt)
+
+
+if __name__ == "__main__" and MODE in ("run", "run2", "run3"):
+    if MODE == "run3":
+        check_references()
+    search()
