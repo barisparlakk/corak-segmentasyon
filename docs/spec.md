@@ -1361,6 +1361,16 @@ The user asked (4 Dec) for every route to be tried, using parallel subagents, wi
 - 4-class QWK;
 - seasonal province classes: the class of the province-season mean SPEI-3, against the class of the mean of R8's out-of-fold predictions, with cut-offs re-tuned leave-one-year-out (n = 11, no pass rule).
 
+**C code review, before the run (Fri 4 Dec):**
+- **Seasonal tuning amendment:** with only 10 seasonal points, the `s27.tune` quantile grid starts above the minimum, so the lowest year would always be called severe. The seasonal cut-offs therefore come from an exhaustive search over −inf, +inf and the midpoints between sorted scores, which lets a class stay empty. This was found by the agent's dry run on shuffled labels; no real C score had been seen.
+- **Interpretations fixed with the code:**
+  - binary Kogan is VHI < 30 for C1 and VHI < 40 for C2;
+  - a vote tie goes to drought;
+  - the pass rule needs 8 of 11 strict wins;
+  - C3 is scored as 4-class macro F1.
+- **Selftest:** all six checks pass, including the references equal to `A_v2` in all 11 folds.
+- **Shuffled-label dry run:** R8 beat the best reference by only +0.010 to +0.019. That is the noise level the +0.03 margin has to clear.
+
 **C3, a different task:**
 - **Target:** SPEI-12 classes with the same cuts. SPEI-12 is computed from `spei3.nc`'s D with `glo_spei` (`s16` recipe, 1991–2020 reference).
 - **R8 refit** on the SPEI-12 target.
