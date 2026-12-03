@@ -3,9 +3,11 @@
 Reads outputs/maps/*.tif and writes, under web/data/:
   vhi_YYYY_MM.png, vhi_season_YYYY.png        VHI coloured by the Kogan classes, 90 m, EPSG:3857
   spei3_YYYY_MM.png, spei3_season_YYYY.png    SPEI-3 classes on the CHIRPS cells, same grid
+  model_YYYY_MM.png, model_season_YYYY.png    final-model classes (s28_final_model.py product), same grid
   cells.geojson                               the 597 climate cells touching the province
   series.json                                 per cell: monthly mean VHI (from the maps), SPEI-3 and the
-                                              ERA5-Land root-zone (0-28 cm) soil-moisture z of V2 (s24b)
+                                              ERA5-Land root-zone (0-28 cm) soil-moisture z of V2 (s24b),
+                                              and the final model's class (0-3)
   layers.json                                 layer list and the image corners for MapLibre
 
 Every PNG shares one EPSG:3857 grid, so one set of corner coordinates fits all overlays.
@@ -113,7 +115,7 @@ def cell_means(v):
     return np.where(n >= 20, s / np.maximum(n, 1), np.nan)
 
 
-layers = {"vhi_month": [], "vhi_season": [], "spei_month": [], "spei_season": []}
+layers = {"vhi_month": [], "vhi_season": [], "spei_month": [], "spei_season": [], "model_month": [], "model_season": []}
 vhi_series = {}
 
 for p in sorted(MAPS.glob("vhi_*.tif")):
@@ -145,6 +147,17 @@ for p in sorted(MAPS.glob("spei3_*_class.tif")):
         layers["spei_month"].append({"id": key, "year": y, "month": int(mo)})
     print(key, flush=True)
 
+for p in sorted(MAPS.glob("model_*_class.tif")):
+    m = re.match(r"model_(season_)?(\d{4})(?:_(\d{2}))?_class\.tif", p.name)
+    if not m:
+        continue
+    season, y, mo = bool(m.group(1)), int(m.group(2)), m.group(3)
+    v = warp(p, Resampling.nearest)
+    key = f"model_season_{y}" if season else f"model_{y}_{mo}"
+    palette_png(class_codes(v), OUT / f"{key}.png")
+    layers["model_season" if season else "model_month"].append({"id": key, "year": y, **({} if season else {"month": int(mo)})})
+    print(key, flush=True)
+
 # ---- per-cell series: VHI from the maps (what the viewer sees), SPEI-3 from the labels
 lab = pd.read_csv(CLIMATE_DIR / "labels_cell_month.csv")
 lab = lab[lab.month.between(4, 10)]
@@ -155,6 +168,8 @@ t_sm = pd.Index(xr.open_dataset(CLIMATE_DIR / "soil_moisture_monthly.nc").time.t
 ixy = pd.read_csv(CLIMATE_DIR / "cells.csv").set_index("cell_id")[["iy", "ix"]]
 months = sorted(vhi_series)
 ti_sm = [t_sm.get_loc(pd.Timestamp(y, m, 1)) if pd.Timestamp(y, m, 1) in t_sm else None for y, m in months]
+mod = pd.read_csv(ROOT / "outputs" / "tables" / "final_model_predictions.csv.gz",
+                  usecols=["cell_id", "year", "month", "model_class"]).set_index(["cell_id", "year", "month"]).model_class
 series = {}
 for i, cid in enumerate(cells_m.cell_id.astype(int)):
     s = lab[lab.cell_id == cid].set_index(["year", "month"]).spei3
@@ -163,6 +178,7 @@ for i, cid in enumerate(cells_m.cell_id.astype(int)):
         "spei3": [None if k not in s.index else round(float(s[k]), 2) for k in months],
         "sm": [None if t is None or not np.isfinite(smz[t, ixy.iy[cid], ixy.ix[cid]])
                else round(float(smz[t, ixy.iy[cid], ixy.ix[cid]]), 2) for t in ti_sm],
+        "model": [None if (cid, y, m) not in mod.index else int(mod[(cid, y, m)]) for y, m in months],
     }
 json.dump({"months": [f"{y}-{m:02d}" for y, m in months], "cells": series},
           open(OUT / "series.json", "w"), separators=(",", ":"))

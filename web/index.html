@@ -36,12 +36,13 @@
 <div id="map"></div>
 <aside id="panel">
   <h1>ÇORAK · Malatya kuraklık haritası</h1>
-  <p class="sub">Landsat VHI (30 m ürünlerden 90 m önizleme) ve SPEI‑3 kuraklık sınıfları, 2014–2026 büyüme mevsimi.</p>
+  <p class="sub">Landsat VHI (30 m ürünlerden 90 m önizleme), SPEI‑3 kuraklık sınıfları ve deneysel model tahmini, 2014–2026 büyüme mevsimi.</p>
 
   <fieldset>
     <legend>Katman</legend>
     <label><input type="radio" name="var" value="vhi" checked> VHI (uydu bitki sağlığı)</label>
     <label><input type="radio" name="var" value="spei"> SPEI‑3 (iklim etiketi)</label>
+    <label><input type="radio" name="var" value="model"> Model tahmini (deneysel)</label>
   </fieldset>
 
   <fieldset>
@@ -78,6 +79,7 @@
     <p class="note">2025 Nisan–Mayıs: 10–12 Nisan zirai donu; zarar gören meyve ağaçları VHI’da kuraklık gibi görünür.</p>
     <p class="note">Doğrulama: Nisan–Haziran VHI’sı ilçelerin kuru buğday verimini izliyor (r = 0,47; %95 aralık 0,09–0,64, sınırda), SPEI‑3 ile farkı belirsiz. Nisan–Haziran 2022’de 28–100 cm toprak nemi normalin altındaydı (z = −0,56), SPEI‑3 ise normal görünüyordu.</p>
     <p class="note">Makine ve derin öğrenme: XGBoost, Random Forest, piksel ve hücre GRU’ları ve 90 m yama CNN’i, yıl dışarıda bırakmalı çapraz doğrulamada ayarlı VHI eşiklerini geçemedi (makro F1 0,26–0,29; ayarlı VHI 0,30).</p>
+    <p class="note">Model tahmini: 31 yapılandırmalı keşif aramasından seçilen sırt regresyonu (il ortalaması + hücre, uydu girdileri). İç içe çapraz doğrulamada makro F1 0,39 (ayarlı VHI 0,30), ama bir kez puanlanan 2021–22 test yıllarında 0,21: VHI’yı geçmedi (ayarlı 0,22, Kogan 0,24). Becerisi çoğunlukla il geneli; hücreler arası farkı zayıf. 2022’de bitki örtüsü 2021 kuraklığını taşıdığı için yağışlı ayları kurak tahmin eder. Bu yüzden deneysel bir katmandır; referans sınıflama VHI’dır.</p>
     <p class="note">2026 yağışlı bir yıl; CHIRPS Eylül 2026’da bittiği için Ekim 2026 SPEI‑3 yok.</p>
   </fieldset>
 </aside>
@@ -91,19 +93,21 @@ const state = { v: "vhi", scale: "season", i: 0 };
 const AYLAR = ["", "Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
 
 function list() {
-  const k = (state.v === "vhi" ? "vhi_" : "spei_") + state.scale;
+  const k = state.v + "_" + state.scale;
   return L.layers[k];
 }
 function label(d) { return d.month ? `${AYLAR[d.month]} ${d.year}` : `${d.year} mevsimi`; }
 
 function legend() {
   const rngV = ["< 20", "20–30", "30–40", "≥ 40"], rngS = ["< −1,5", "−1,5 … −1", "−1 … −0,5", "≥ −0,5"];
-  const r = state.v === "vhi" ? rngV : rngS;
+  const r = state.v === "vhi" ? rngV : rngS;           // the model predicts the SPEI-3 class
   document.getElementById("key").innerHTML = L.names.map((n, i) =>
     `<div><span class="dot" style="background:${L.colors[i]}"></span>${n}<span class="rng">${r[i]}</span></div>`).join("");
   document.getElementById("keynote").textContent = state.v === "vhi"
     ? "Kogan eşikleri 40/30/20. Su, yerleşim ve çıplak kaya maskeli."
-    : "SPEI‑3, CHIRPS yağışı + ERA5‑Land PET, referans 1991–2020.";
+    : state.v === "spei" ? "SPEI‑3, CHIRPS yağışı + ERA5‑Land PET, referans 1991–2020."
+    : "Uydu verisinden tahmin edilen SPEI‑3 sınıfı (il + hücre sırt regresyonu). Mevsim: ayların en sık sınıfı. "
+      + "Çapraz doğrulama makro F1 0,39 (ayarlı VHI 0,30); dokunulmamış test yılları 2021–22’de 0,21 (ayarlı VHI 0,22, Kogan 0,24): VHI’yı geçmedi.";
 }
 
 function show() {
@@ -120,7 +124,8 @@ function show() {
   drawChart();
   // VHI: one file (values, classed by its embedded colour table). SPEI-3: the class file shown here plus the values.
   const files = state.v === "vhi" ? [[d.id, "VHI değeri, 30 m"]]
-    : [[d.id + "_class", "SPEI‑3 sınıfı (haritadaki)"], [d.id, "SPEI‑3 değeri"]];
+    : state.v === "spei" ? [[d.id + "_class", "SPEI‑3 sınıfı (haritadaki)"], [d.id, "SPEI‑3 değeri"]]
+    : [[d.id + "_class", "model sınıfı (haritadaki)"]];
   const el = document.getElementById("dl");
   el.innerHTML = COG_BASE
     ? files.map(([n, t]) => `<a href="${COG_BASE}${n}.tif">${n}.tif</a> (${t}) · <a href="${COG_BASE}${n}.qml">.qml</a>`).join("<br>")
@@ -140,7 +145,7 @@ function drawChart() {
   if (!selCell) { el.innerHTML = ""; return; }
   const s = series.cells[selCell.id];
   const m = series.months, n = m.length;
-  const W = 300, H = 170, pl = 30, pr = 30, pt = 8, pb = 22;
+  const W = 300, H = 192, pl = 30, pr = 30, pt = 8, pb = 44;
   const x = i => pl + (W - pl - pr) * i / (n - 1);
   const yV = v => pt + (H - pt - pb) * (1 - v / 100);
   const yS = v => pt + (H - pt - pb) * (1 - (v + 3) / 6);
@@ -165,10 +170,17 @@ function drawChart() {
   g += `<path d="${path(s.vhi, yV)}" fill="none" stroke="#2f6f9f" stroke-width="1.4"/>`;
   g += `<path d="${path(s.spei3, yS)}" fill="none" stroke="#b5532a" stroke-width="1.4"/>`;
   if (s.sm) g += `<path d="${path(s.sm, yS)}" fill="none" stroke="#4f7f3a" stroke-width="1.1" stroke-dasharray="3 2"/>`;
+  // class strips under the plot: SPEI-3 class (label) and the model's class, month by month
+  const sc = v => v == null ? null : v < -1.5 ? 0 : v < -1 ? 1 : v < -0.5 ? 2 : 3;
+  const bw = (W - pl - pr) / (n - 1);
+  [[s.spei3.map(sc), H - pb + 4, "SPEI"], [s.model || [], H - pb + 13, "Model"]].forEach(([arr, yy, t]) => {
+    g += `<text x="${pl - 4}" y="${yy + 6}" font-size="8" text-anchor="end" fill="#6b6b66">${t}</text>`;
+    arr.forEach((c, i) => { if (c != null) g += `<rect x="${(x(i) - bw / 2).toFixed(1)}" y="${yy}" width="${bw.toFixed(2)}" height="7" fill="${L.colors[c]}"/>`; });
+  });
   [0, 50, 100].forEach(v => g += `<text x="${pl - 4}" y="${yV(v) + 3}" font-size="9" text-anchor="end" fill="#2f6f9f">${v}</text>`);
   [-3, 0, 3].forEach(v => g += `<text x="${W - pr + 4}" y="${yS(v) + 3}" font-size="9" fill="#b5532a">${v}</text>`);
   el.innerHTML = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">${g}</svg>
-    <div class="note"><span style="color:#2f6f9f">━ VHI</span> (sol eksen, kesik çizgi 40) &nbsp; <span style="color:#b5532a">━ SPEI‑3</span> (sağ eksen, kesik çizgi −0,5) &nbsp; <span style="color:#4f7f3a">┅ Toprak nemi z</span> (0–28 cm, ERA5‑Land, sağ eksen)</div>`;
+    <div class="note"><span style="color:#2f6f9f">━ VHI</span> (sol eksen, kesik çizgi 40) &nbsp; <span style="color:#b5532a">━ SPEI‑3</span> (sağ eksen, kesik çizgi −0,5) &nbsp; <span style="color:#4f7f3a">┅ Toprak nemi z</span> (0–28 cm, ERA5‑Land, sağ eksen). Alttaki şeritler: her ayın SPEI‑3 sınıfı ve model tahmini.</div>`;
 }
 
 Promise.all([fetch(D + "layers.json").then(r => r.json()), fetch(D + "series.json").then(r => r.json())]).then(([l, s]) => {
@@ -176,7 +188,7 @@ Promise.all([fetch(D + "layers.json").then(r => r.json()), fetch(D + "series.jso
   state.i = list().length - 1;
   // optional deep link: ?v=vhi|spei&s=season|month&y=2022&m=5 (e.g. for the deck or a QR code)
   const q = new URLSearchParams(location.search);
-  if (["vhi", "spei"].includes(q.get("v"))) state.v = q.get("v");
+  if (["vhi", "spei", "model"].includes(q.get("v"))) state.v = q.get("v");
   if (["season", "month"].includes(q.get("s"))) state.scale = q.get("s");
   document.querySelector(`input[name=var][value=${state.v}]`).checked = true;
   document.querySelector(`input[name=scale][value=${state.scale}]`).checked = true;
