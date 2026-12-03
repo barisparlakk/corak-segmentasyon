@@ -1113,3 +1113,36 @@ Outputs: `outputs/tables/E2_search_*.csv`. Stop time 08:00 on Fri 4 Dec.
 - **D3 does not pass**, so no test set is scored. It wins in 2018 (+0.01) and 2024 (+0.03).
 - **What this means:** a CNN on one month's 90 m VHI patch, with references rebuilt per fold, ends up where the VHI threshold rules are, close to VHI Kogan. Spatial texture within a cell adds nothing that the cell's mean VHI does not already carry.
 - **Deep learning overall:** none of D1–D3 passes the rule, and none reaches VHI tuned. The candidates that ran were reported by the Wed 9 Dec kill date, so none is reported as not run.
+
+## Final model (declared Thu 3 Dec 23:45; brief: `docs/goal_final_model_prompt.md`)
+The user asked for a finished product, built overnight without questions. This section fixes, **before any of it runs**: a last search round, the rule that picks the final model, and the single use of the test years.
+
+### E round 3 (exploratory; designed after rounds 1–2, so its scores are optimistic by an unknown amount)
+**The rules are those of rounds 1–2:** month-free, satellite inputs only, the same 33,642 rows, nested leave-one-year-out CV and cut-offs tuned out of fold. **New static input:** cell elevation (DEM), already used in C1. **Nine configurations:**
+- **T1:** multinomial logistic regression (C = 0.1, standardised, class_weight balanced) on R2's province features: lags 0–2 and the previous season. The score is the expected class index, Σ p_k·k, where low means dry.
+- **T2:** province ridge, α = 10, with lags 0–5 and the previous season. Lags before March are missing and filled with the fit-year mean.
+- **T3:** province ridge on R2's features, with α chosen by leave-one-year-out inside the fit years from {1, 3, 10, 30, 100}.
+- **T4, two-part:**
+  - The province part is R2.
+  - An anomaly ridge (α = 10) predicts the cell's SPEI-3 minus the province-month mean SPEI-3 of the fit rows.
+  - Its inputs are the cell-minus-province anomalies of the 5 variables at lags 0–2, plus elevation.
+  - The score is province plus anomaly. This targets within-month skill.
+- **T5:** T4, with each anomaly input averaged over the cell's 3 × 3 neighbourhood in the same month (available cells only).
+- **T6:** T4, with the anomaly ridge at α = 100.
+- **T7:** T5, with T3's province part.
+- **T8:** R8 recomputed as a control. It must reproduce round 2's own outer score, 0.423.
+- **T9:** the mean of T4 and R6.
+
+Outputs: `outputs/tables/E3_search_*.csv`.
+
+### Selection rule for the final model
+- **Candidates:** all 31 configurations from rounds 1–3 (S1–S9, M1–M5, R1–R8, T1–T9).
+- **The final model** is the configuration with the best **own leave-one-year-out macro F1 over the 11 training years**. Ties within 0.001 go to the configuration listed first, which is the simpler one.
+- **The honest CV estimate** of this whole selection is nested. For each outer year, pick the configuration with the best inner score among all 31, using the inner tables already written by each round, and take its outer score. That number is reported next to the final model's own LOYO score, which is optimistic.
+- **Freezing:** the chosen configuration is fitted on all 11 training years, with cut-offs from leave-one-year-out out-of-fold predictions. It is saved as `outputs/models/final_model.joblib` and `final_model.json` (configuration, features, cut-offs, training years, code commit), and committed before any test-year label is read.
+
+### Test years, used once
+- **What is scored:** the frozen model, on the temporal test set (training cells × 2021–22) and the strict test set (test cells × 2021–22), with `s13`'s `score_table` (bootstrap 95% intervals over year-months). It sits beside VHI Kogan and VHI tuned from `baseline_scores.csv`.
+- **Also reported:** a per-month table for 2021 and 2022, with the province-mean true and predicted SPEI-3 and the accuracy.
+- **Reporting:** the result is reported as it comes. Nothing about the model changes after it.
+- **The cell-month scoring unit** is the D2 one: the class is predicted per cell-month, on the same cell-months the VHI rules are scored on.
