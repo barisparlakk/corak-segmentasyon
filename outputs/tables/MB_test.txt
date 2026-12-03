@@ -1,0 +1,13 @@
+Track A round 2 MODIS VHI model on 2004 + 2010, scored ONCE (2026-12-04 02:48; frozen 2026-12-04 02:47 +0300, code 765cd92); temporal = training cells, strict = test cells; VHI tuned cut-offs tuned on the 19 training years (56244 rows)
+
+                      method           set  n_cell_months  macro_F1  F1_lo  F1_hi   QWK  QWK_lo  QWK_hi  accuracy  recall_severe  recall_moderate  recall_mild  recall_none
+                   MODIS MB5 temporal test           5922     0.398  0.263  0.503 0.667   0.437   0.839     0.627          0.004            0.189        0.579        0.858
+                   MODIS MB5   strict test           1218     0.330  0.223  0.414 0.693   0.492   0.813     0.559          0.000            0.046        0.486        0.862
+    MODIS VHI Kogan 20/30/40 temporal test           5922     0.279  0.217  0.326 0.257   0.034   0.481     0.509          0.022            0.117        0.182        0.812
+    MODIS VHI Kogan 20/30/40   strict test           1218     0.248  0.187  0.290 0.300   0.034   0.529     0.457          0.000            0.091        0.120        0.799
+MODIS VHI tuned (15, 25, 40) temporal test           5922     0.289  0.213  0.343 0.273   0.070   0.510     0.521          0.013            0.060        0.374        0.787
+MODIS VHI tuned (15, 25, 40)   strict test           1218     0.291  0.215  0.352 0.340   0.107   0.550     0.481          0.000            0.141        0.232        0.780
+2004 temporal test: n 2961, model macro F1 0.451
+2004 strict test: n 609, model macro F1 0.451
+2010 temporal test: n 2961, model macro F1 0.401
+2010 strict test: n 609, model macro F1 0.312

@@ -1,0 +1,7 @@
+set,method,n,macro_F1,QWK
+strict test,MODIS MB5 (check),1218,0.33,0.693
+strict test,always none,1218,0.171,0.0
+strict test,calendar,1218,0.171,0.0
+temporal test,MODIS MB5 (check),5922,0.398,0.667
+temporal test,always none,5922,0.178,0.0
+temporal test,calendar,5922,0.178,0.0

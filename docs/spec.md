@@ -1741,3 +1741,31 @@ QWK, per-class recall and per-month accuracy are reported beside these, descript
 - **Difference:** VHI minus VCI is **+0.046** (SE 0.016).
 - **Wins:** VHI is better in 15 of 19 folds, and in 12 of the 16 win folds.
 - **Reading:** the hypothesis logged after round 1 is **supported**. The thermal channel carries a real part of the drought signal. Round 1's NDVI-only design is why its search failed.
+
+### Track A round 2: test years 2004 + 2010, scored ONCE (Fri 4 Dec 02:48; `MB_test.txt`, `MB_test_scores.csv`, `MB_test_refs.csv` via `s36b_test_refs.py`)
+**Freeze:** MB5 was frozen at 02:47 from a clean tree (code 765cd92; commit b013856), with cut-offs −1.198 / −1.0 / −0.468. The test-row predictions were saved without labels before the test. The freeze was dry-run once in a scratch directory first; there was one real freeze.
+
+**Macro F1 [95% interval] and QWK, pooled over 2004 + 2010:**
+
+| Set | MB5 | VHI Kogan | VHI tuned (15/25/40) | Always none | Calendar |
+|---|---|---|---|---|---|
+| **Temporal (5,922)** | **0.398** [0.263, 0.503], QWK 0.667 | 0.279, QWK 0.257 | 0.289, QWK 0.273 | 0.178 | 0.178 |
+| **Strict (1,218)** | **0.330** [0.223, 0.414], QWK 0.693 | 0.248, QWK 0.300 | 0.291, QWK 0.340 | 0.171 | 0.171 |
+
+- **Declared reading: CONFIRMED.** MB5 is above every reference on both the temporal and the strict set.
+- **Per year (macro F1):**
+
+  | Year | Temporal | Strict |
+  |---|---|---|
+  | 2004 | 0.451 | 0.451 |
+  | 2010 | 0.401 | 0.312 |
+
+**Caveats, stated with the result:**
+- **The intervals overlap.** On the temporal set MB5's interval [0.263, 0.503] overlaps VHI Kogan's [0.217, 0.326]. Two years have little power.
+- **Severe is missed.** Severe recall is 0.004 (temporal) and 0.000 (strict): 232 + 87 severe cell-months in 2010.
+  - The gain comes from "none" (recall 0.86 against 0.79–0.81) and "mild" (0.58 against 0.18–0.37). Moderate is 0.19 against 0.06–0.12.
+  - In practice the model separates normal from mildly dry months well and under-calls severe drought.
+- **Optimistic in CV, honest here.** Round 2 was designed after round 1 on the same folds, so its CV estimate (0.362) is optimistic. This test is the first untouched evidence for it, and it is above the CV estimate.
+- **Different setting from R8.** This is a different sensor (MODIS, about 250 m to 1 km), different years (2001–2021) and different test years from R8. It does not change R8's 2021–22 result.
+
+**Consequence, as declared:** the reporting changes (README, model card, report note). Whether MB5 replaces R8 as the final model or as the web layer is **the user's decision**.
