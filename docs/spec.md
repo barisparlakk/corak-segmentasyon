@@ -1170,3 +1170,23 @@ Outputs: `outputs/tables/E3_search_*.csv`.
   - **Inputs:** the 35 features are satellite only. An asserted check finds none of the forbidden inputs.
   - **Check:** the explicit frozen parts reproduce `s27.model_pred("R8")` to 1e-9.
   - **Saved:** `outputs/models/final_model.joblib` and `.json`. The test-row predictions are written without labels to `outputs/tables/final_test_predictions.csv`. All of this is committed before the test scoring.
+
+### Final model: test years, scored once (Thu 3 Dec 23:48; `outputs/tables/final_test*`)
+This is reported as it came, and the model was not changed afterwards.
+
+| Set | Method | Macro F1 [95% CI] | QWK [95% CI] | Accuracy |
+|---|---|---|---|---|
+| Temporal test (6,216 cell-months) | **final model R8** | **0.207** [0.055, 0.325] | **0.100** [−0.395, 0.508] | 0.242 |
+| | VHI Kogan | 0.242 [0.155, 0.299] | 0.023 | 0.310 |
+| | VHI tuned | 0.215 [0.135, 0.268] | 0.001 | 0.247 |
+| Strict test (1,261) | **final model R8** | **0.197** [0.043, 0.322] | **0.112** [−0.377, 0.514] | 0.236 |
+| | VHI Kogan | 0.274 [0.175, 0.352] | 0.132 | 0.339 |
+| | VHI tuned | 0.223 [0.124, 0.313] | 0.103 | 0.242 |
+
+**Reading:**
+- **The CV gain does not carry over to 2021–22.** On macro F1 the final model is below both VHI rules on both test sets, though the intervals overlap widely. QWK is a little higher than VHI tuned on the temporal set.
+- **There are only 14 year-months,** and the classes are mostly province-wide, so this test has very little resolving power. But it is the only untouched evidence, and it does not confirm the CV estimate. The CV estimate of 0.392 came from a search over 31 configurations.
+- **Per month** (`final_test_months.csv`):
+  - **2021:** the model is right in June–July, when severe drought had set in, at accuracy 0.99 and 0.58. It misses April–May (predicted "none" while SPEI-3 was −1.6 to −1.8), so the vegetation responds late. In August–October it stays dry after the rain returned.
+  - **2022, the carry-over case:** the model predicts dry classes in June–August while SPEI-3 was wet (+0.6 to +1.1); accuracy is 0.00–0.14. The vegetation still showed 2021's drought. This is the carry-over effect V3 described. The satellite inputs cannot separate it from a new meteorological drought.
+- **Consequence for the product:** the final model is delivered as the project's best CV model, with the test result stated beside it everywhere. VHI (Kogan) stays the reference classification on the web map. The model layer is labelled as experimental.
