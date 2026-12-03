@@ -1,0 +1,2 @@
+inputs ready: 48035 cell-months (33642 training), 30 features (2 s)
+frozen MB5 (cg, R8): cuts [-1.198 -1.    -0.468]; test-row predictions 7140 {'temporal test': 5922, 'strict test': 1218}
