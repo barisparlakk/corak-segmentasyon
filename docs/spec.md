@@ -1818,3 +1818,7 @@ Nothing was refitted. The pooled VHI reference numbers were re-derived from the 
 - **R8 is unchanged.** Its 2021–22 result still stands, and MB5 is a different sensor, years and test.
 - **Test years now spent:** **2004 and 2010**, as well as 2021–22. Any further model has no untouched test years in the record.
 - **Still the user's decision:** whether MB5 replaces R8 or gets maps and a web layer. No MB5 maps exist yet.
+
+**Decision (user, Fri 4 Dec):**
+- **R8 stays the final model.** The web map is unchanged.
+- **MB5 is documented only**, as an additional confirmed result: spec, README, model card and report 7.7. No MB5 maps or web layer will be made.

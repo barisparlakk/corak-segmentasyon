@@ -78,7 +78,7 @@
 9. **Phase 3** (4 Dec; `docs/spec.md` "Phase 3"):
    - **Did not improve on R8:** a binary or seasonal task, rainfed-only means, and antecedent climate inputs.
    - **A separate MODIS model, MB5, was confirmed on untouched test years.** It uses full VHI on the stable-overpass years 2001–2021. On 2004 + 2010 it scored 0.398 temporal and 0.330 strict, against the best reference's 0.289 / 0.291, but it misses severe drought.
-   - **This card still describes R8**, which remains the final model unless the user decides otherwise. MB5's files are `outputs/models/MB_final.*`.
+   - **Decision (4 Dec): R8 remains the final model and this card describes it.** MB5 is documented only; its files are `outputs/models/MB_final.*`, and it has no maps or web layer.
 
 ## Search history (how this model was found)
 - **The declared candidates did not pass:**

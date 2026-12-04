@@ -121,4 +121,4 @@ Nihai model test yıllarında doğrulanamayınca dört yol daha denendi. Her bir
 - **Sınırlar:** model şiddetli kuraklığı neredeyse hiç yakalamıyor (şiddetli sınıfın duyarlılığı ≈ 0). Kazancı normal ve hafif kurak ayları ayırmaktan geliyor. Güven aralıkları referanslarla örtüşüyor.
 - **Termal kanalın payı:** aynı satır ve katlarda MODIS VHI, yalnızca bitki örtüsüne dayanan VCI'dan 0,046 daha iyi (19 yılın 15'inde).
 
-**Durum:** R8 nihai model olarak kalıyor. MB5'in onun yerine geçip geçmeyeceği proje sahibinin kararıdır.
+**Karar (4 Aralık):** R8 nihai model olarak kalıyor. MB5 yalnızca belgelenmiş ek bir sonuçtur; harita ya da web katmanı üretilmeyecek.

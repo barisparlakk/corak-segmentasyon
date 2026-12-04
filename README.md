@@ -80,7 +80,7 @@ After the final model was not confirmed, four routes were declared in [`docs/spe
 - **Landsat routes (C, D, H):** none improves on R8.
 - **The MODIS long record with a consistent thermal channel (A round 2):** the first model in the project whose CV gain held up on untouched test years. It is a province-month model at MODIS resolution, and it separates normal from mildly dry months; it under-calls severe drought.
 - **Thermal channel:** on the same rows, MODIS VHI beats vegetation-only VCI by +0.046 (15 of 19 years).
-- **What stays as it was:** R8 remains the project's final model, and the web map is unchanged. Whether MB5 replaces R8 is the user's decision.
+- **Decision (4 Dec):** R8 remains the project's final model, and the web map is unchanged. MB5 is documented as an additional confirmed result, with no maps or web layer.
 
 ## Products
 

@@ -101,7 +101,7 @@ Everything is in `docs/spec.md`, and all local data is on disk: `data/features` 
 - None improves on R8 or meets its rule, so 2004 and 2010 stay unscored.
 - MODIS LST is unusable after 2021 because the Terra and Aqua overpass times drift.
 - Track A round 2 (full VHI on the years with a stable Terra overpass, 2001–2021) met its rule in CV (0.362 against 0.293). Scored once on 2004 + 2010, it was **confirmed**: 0.398 / 0.330 against 0.289 / 0.291. Severe drought is still missed.
-- R8 stays the final model unless the user decides otherwise.
+- **Decision (user, 4 Dec): keep R8 as the final model; MB5 is documented only** (no MB5 maps or web layer).
 
 ### Week 3: 14 – 18 Dec (delivery)
 | Day | Work |
