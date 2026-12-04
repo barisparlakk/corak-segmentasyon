@@ -187,7 +187,7 @@ function drawChart() {
 Promise.all([fetch(D + "layers.json").then(r => r.json()), fetch(D + "series.json").then(r => r.json())]).then(([l, s]) => {
   L = l; series = s;
   state.i = list().length - 1;
-  // optional deep link: ?v=vhi|spei&s=season|month&y=2022&m=5 (e.g. for the deck or a QR code)
+  // optional deep link: ?v=vhi|spei|model&s=season|month&y=2022&m=5&c=<cell_id> (e.g. for the deck or a QR code)
   const q = new URLSearchParams(location.search);
   if (["vhi", "spei", "model"].includes(q.get("v"))) state.v = q.get("v");
   if (["season", "month"].includes(q.get("s"))) state.scale = q.get("s");
@@ -217,17 +217,22 @@ Promise.all([fetch(D + "layers.json").then(r => r.json()), fetch(D + "series.jso
     map.addLayer({ id: "cells-fill", type: "fill", source: "cells", paint: { "fill-opacity": 0 } });
     map.addLayer({ id: "cells-line", type: "line", source: "cells", minzoom: 9, paint: { "line-color": "#1d1d1b", "line-width": 0.3, "line-opacity": 0.35 } });
     map.addLayer({ id: "cells-sel", type: "line", source: "cells", paint: { "line-color": "#1d1d1b", "line-width": 2 }, filter: ["==", ["get", "cell_id"], -1] });
-    map.on("click", "cells-fill", e => {
-      const p = e.features[0].properties;
+    const selectCell = p => {
       selCell = { id: String(p.cell_id) };
       map.setFilter("cells-sel", ["==", ["get", "cell_id"], p.cell_id]);
       document.getElementById("cellinfo").innerHTML =
         `<span class="cellhead">Hücre ${p.cell_id}</span> · rakım ${Math.round(p.elev)} m · il içinde %${Math.round(p.frac_in * 100)}`;
       drawChart();
-    });
+    };
+    map.on("click", "cells-fill", e => selectCell(e.features[0].properties));
     map.on("mouseenter", "cells-fill", () => map.getCanvas().style.cursor = "pointer");
     map.on("mouseleave", "cells-fill", () => map.getCanvas().style.cursor = "");
     show();
+    // optional deep link to a cell: &c=22304363 opens that cell's series
+    if (q.get("c") && series.cells[q.get("c")]) fetch(D + "cells.geojson").then(r => r.json()).then(g => {
+      const f = g.features.find(f => String(f.properties.cell_id) === q.get("c"));
+      if (f) selectCell(f.properties);
+    });
   });
   document.querySelectorAll("input[name=var],input[name=scale]").forEach(r => r.addEventListener("change", e => {
     const before = list()[state.i];
